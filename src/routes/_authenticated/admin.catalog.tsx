@@ -7,6 +7,12 @@ import { toast } from "sonner";
 import { deleteProduct, listProducts, upsertProduct, uploadAsset } from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  DEFAULT_COLORS,
+  formatOptionList,
+  parseOptionList,
+  sizeOptions,
+} from "@/lib/product-options";
+import {
   AdminPage,
   AdminError,
   AdminLoading,
@@ -18,6 +24,7 @@ import {
   PanelHeading,
   StatusPill,
   Toggle,
+  buttonClass,
   inputClass,
 } from "@/components/admin/ui";
 
@@ -42,6 +49,9 @@ type Product = {
   featured: boolean;
   active: boolean;
   sort_order: number;
+  // Absent until the product_options migration is applied; null = defaults.
+  size_options?: string[] | null | undefined;
+  color_options?: string[] | null | undefined;
 };
 
 const blank: Product = {
@@ -62,12 +72,67 @@ const blank: Product = {
   sort_order: 0,
 };
 
-const categories = [
+const baseCategories = [
   "Apparel",
   "Drinkware & Office",
   "Event & Exhibition",
   "Promotional Merchandise",
 ];
+
+/** Hard-coded list ∪ whatever the catalog already uses ∪ the draft's own value. */
+function categoryOptions(products: { category: string }[], extra?: string) {
+  const seen = new Set(baseCategories);
+  for (const p of products) if (p.category?.trim()) seen.add(p.category.trim());
+  if (extra?.trim()) seen.add(extra.trim());
+  return [...seen].sort((a, b) => a.localeCompare(b));
+}
+
+const toInt = (value: number) => (Number.isFinite(value) ? Math.max(0, Math.round(value)) : 0);
+
+/** Problems that would make the save fail (or ship a broken listing). */
+function validateProduct(product: Product): string | null {
+  if (!product.title.trim()) return "Give the product a title.";
+  if (!product.category.trim()) return "Choose a category.";
+  const price = toInt(product.price_from);
+  if (product.sale_price !== null && toInt(product.sale_price) >= price)
+    return `Sale price must be lower than the regular price (KES ${price.toLocaleString("en-KE")}).`;
+  return null;
+}
+
+/**
+ * Comma-separated configurator options. Parsed on blur so typing a comma isn't
+ * swallowed; blank means the storefront default and "none" hides the picker.
+ */
+function OptionListField({
+  label,
+  value,
+  placeholder,
+  onChange,
+}: {
+  label: string;
+  value: string[] | null | undefined;
+  placeholder: string;
+  onChange: (value: string[] | null | undefined) => void;
+}) {
+  return (
+    <Field label={`${label} (comma separated)`}>
+      <input
+        defaultValue={formatOptionList(value)}
+        placeholder={placeholder}
+        onBlur={(event) => {
+          const parsed = parseOptionList(event.target.value);
+          // Leave the field out entirely when it was never set, so saving still
+          // works before the product_options migration is applied.
+          onChange(parsed === null && value === undefined ? undefined : parsed);
+        }}
+        className={inputClass}
+      />
+      <span className="mt-1.5 block text-[12px] text-adm-ink-3">
+        Leave blank for the default, or type “none” to hide this picker.
+      </span>
+    </Field>
+  );
+}
 
 function fileToBase64(file: File) {
   return new Promise<string>((resolve, reject) => {
@@ -106,17 +171,21 @@ function CatalogManager() {
   }, [qc]);
 
   const mutation = useMutation({
-    mutationFn: (product: Product) =>
-      save({
+    mutationFn: (product: Product) => {
+      // The gallery is the source of truth: the cover is always its first image,
+      // so removing an image (or all of them) really removes it.
+      const images = product.images.filter(Boolean);
+      return save({
         data: {
           ...product,
-          images: product.images.length
-            ? product.images
-            : product.image_url
-              ? [product.image_url]
-              : [],
+          images,
+          image_url: images[0] ?? null,
+          price_from: toInt(product.price_from),
+          sale_price: product.sale_price === null ? null : toInt(product.sale_price),
+          stock_quantity: toInt(product.stock_quantity),
         } as never,
-      }),
+      });
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["admin-products"] });
       setDraft(null);
@@ -134,10 +203,19 @@ function CatalogManager() {
     onError: () => toast.error("Could not remove product"),
   });
 
+  // Legacy rows may only have image_url; fold it into the gallery so editing
+  // starts from what the storefront shows.
   const rows = ((products.data ?? []) as Product[]).map((row) => ({
     ...row,
     images: row.images?.length ? row.images : row.image_url ? [row.image_url] : [],
   }));
+  const allCategories = categoryOptions(rows);
+  const draftCategories = draft ? categoryOptions(rows, draft.category) : allCategories;
+  const draftError = draft ? validateProduct(draft) : null;
+  const saleError =
+    draft && draft.sale_price !== null && toInt(draft.sale_price) >= toInt(draft.price_from)
+      ? "Must be lower than the regular price."
+      : null;
   const filtered = rows.filter((row) => {
     const matchesQuery = `${row.title} ${row.subtitle}`.toLowerCase().includes(query.toLowerCase());
     const matchesCategory = category === "All categories" || row.category === category;
@@ -157,7 +235,7 @@ function CatalogManager() {
           ? {
               ...current,
               images: [...current.images, publicUrl],
-              image_url: current.image_url || publicUrl,
+              image_url: current.images[0] ?? publicUrl,
             }
           : current,
       );
@@ -180,7 +258,7 @@ function CatalogManager() {
         <button
           type="button"
           onClick={() => setDraft({ ...blank })}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#111827] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1F2937]"
+          className={buttonClass.primary}
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add product
         </button>
@@ -193,23 +271,25 @@ function CatalogManager() {
           detail={`${rows.length} products · ${rows.filter((r) => r.active).length} visible`}
           action={<StatusPill status="Realtime connected" />}
         />
-        <div className="grid gap-3 border-b border-[#F3F4F6] p-4 md:grid-cols-[minmax(0,1fr)_200px]">
-          <label className="flex min-h-11 items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 text-[#6B7280]">
-            <Search className="h-4 w-4" aria-hidden="true" />
+        <div className="grid gap-3 border-b border-adm-line p-4 md:grid-cols-[minmax(0,1fr)_200px]">
+          <label className="flex min-h-9 items-center gap-2 rounded-lg border border-adm-line bg-transparent px-3 text-adm-ink-2">
+            <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search catalog…"
-              className="min-w-0 flex-1 bg-transparent text-sm text-[#111827] outline-none placeholder:text-[#9CA3AF]"
+              aria-label="Search catalog"
+              className="min-w-0 flex-1 bg-transparent text-[13.5px] text-adm-ink outline-none placeholder:text-adm-ink-3"
             />
           </label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
+            aria-label="Filter by category"
             className={inputClass}
           >
             <option>All categories</option>
-            {categories.map((c) => (
+            {allCategories.map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>
@@ -231,38 +311,52 @@ function CatalogManager() {
         ) : (
           <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
             {filtered.map((row) => (
-              <article key={row.id} className="rounded-2xl border border-[#E5E7EB] bg-white p-4">
-                <div className="flex items-center gap-3">
-                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-[#F3F4F6]">
-                    {row.image_url ? (
-                      <img src={row.image_url} alt="" className="h-full w-full object-cover" />
+              <article
+                key={row.id}
+                className="min-w-0 rounded-xl border border-adm-line bg-adm-card p-4"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-adm-sub">
+                    {row.images[0] ? (
+                      <img src={row.images[0]} alt="" className="h-full w-full object-cover" />
                     ) : (
-                      <div className="grid h-full place-items-center text-[#9CA3AF]">
+                      <div className="grid h-full place-items-center text-adm-ink-3">
                         <Package className="h-5 w-5" aria-hidden="true" />
                       </div>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#111827]">{row.title}</p>
-                    <p className="mt-0.5 truncate text-xs text-[#6B7280]">
+                    <p className="truncate text-[13.5px] font-semibold text-adm-ink">{row.title}</p>
+                    <p className="mt-0.5 truncate text-[12.5px] text-adm-ink-2">
                       {row.subtitle || "No subtitle yet"}
                     </p>
                   </div>
                 </div>
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="text-xs text-[#9CA3AF]">{row.category}</span>
-                  <span className="text-sm font-semibold text-[#ED1D2B]">
-                    KES {row.price_from.toLocaleString("en-KE")}
+                <div className="mt-4 flex min-w-0 items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-[12.5px] text-adm-ink-3">
+                    {row.category}
+                  </span>
+                  <span className="shrink-0 text-[13.5px] font-semibold tabular-nums text-adm-ink">
+                    {row.sale_price !== null && row.sale_price < row.price_from ? (
+                      <>
+                        <s className="mr-1.5 font-normal text-adm-ink-3">
+                          {row.price_from.toLocaleString("en-KE")}
+                        </s>
+                        KES {row.sale_price.toLocaleString("en-KE")}
+                      </>
+                    ) : (
+                      <>KES {row.price_from.toLocaleString("en-KE")}</>
+                    )}
                   </span>
                 </div>
                 <div className="mt-3">
                   <StatusPill status={row.active ? "Active" : "Inactive"} />
                 </div>
-                <div className="mt-4 flex items-center gap-1 border-t border-[#F3F4F6] pt-3">
+                <div className="mt-4 flex items-center gap-1 border-t border-adm-line pt-3">
                   <button
                     type="button"
                     onClick={() => setViewing(row)}
-                    className="rounded-lg p-2 text-[#6B7280] hover:bg-[#F9FAFB] hover:text-[#111827]"
+                    className="rounded-lg p-2 text-adm-ink-2 hover:bg-adm-sub hover:text-adm-ink"
                     aria-label={`View ${row.title}`}
                   >
                     <Eye className="h-4 w-4" aria-hidden="true" />
@@ -270,14 +364,26 @@ function CatalogManager() {
                   <button
                     type="button"
                     onClick={() => setDraft({ ...row })}
-                    className="min-h-9 rounded-lg border border-[#E5E7EB] px-3 text-[10px] font-semibold text-[#111827] hover:border-[#ED1D2B] hover:text-[#ED1D2B]"
+                    className={`${buttonClass.outline} h-8 px-3 text-[13px]`}
                   >
                     Edit
                   </button>
+                  {row.id ? (
+                    <a
+                      href={`/product/${row.id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] text-adm-ink-2 hover:bg-adm-sub hover:text-adm-ink"
+                      aria-label={`View ${row.title} on site (opens in a new tab)`}
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">View on site</span>
+                    </a>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => setDeleting(row)}
-                    className="ml-auto rounded-lg p-2 text-[#9CA3AF] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                    className="ml-auto rounded-lg p-2 text-adm-ink-3 hover:bg-adm-coral-soft hover:text-adm-coral"
                     aria-label={`Delete ${row.title}`}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -297,32 +403,46 @@ function CatalogManager() {
         >
           <div className="p-5 md:p-6">
             <div className="mb-5">
-              <p className="text-sm font-semibold text-[#111827]">Product images</p>
-              <p className="mt-1 text-xs text-[#6B7280]">{draft.images.length} uploaded</p>
+              <p className="text-[13.5px] font-medium text-adm-ink">Product images</p>
+              <p className="mt-1 text-[12.5px] text-adm-ink-2">
+                {draft.images.length
+                  ? `${draft.images.length} uploaded · the first image is the cover`
+                  : "No images yet"}
+              </p>
               {draft.images.length > 0 ? (
                 <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
                   {draft.images.map((img, idx) => (
-                    <div key={idx} className="group relative overflow-hidden rounded-lg">
+                    <div
+                      key={`${img}-${idx}`}
+                      className="group relative overflow-hidden rounded-lg border border-adm-line"
+                    >
                       <img src={img} alt="" className="aspect-square w-full object-cover" />
+                      {idx === 0 ? (
+                        <span className="absolute bottom-1 left-1 rounded-md border border-adm-line bg-adm-card px-1.5 text-[11px] font-medium text-adm-ink-2">
+                          Cover
+                        </span>
+                      ) : null}
                       <button
                         type="button"
                         onClick={() =>
-                          setDraft((c) =>
-                            c ? { ...c, images: c.images.filter((_, i) => i !== idx) } : c,
-                          )
+                          setDraft((c) => {
+                            if (!c) return c;
+                            const images = c.images.filter((_, i) => i !== idx);
+                            return { ...c, images, image_url: images[0] ?? null };
+                          })
                         }
-                        className="absolute right-1 top-1 hidden rounded-lg bg-red-500/90 p-1 text-white group-hover:flex"
-                        aria-label="Remove image"
+                        className="absolute right-1 top-1 flex rounded-md border border-adm-line bg-adm-card p-1 text-adm-coral hover:bg-adm-coral-soft focus-visible:flex sm:hidden sm:group-hover:flex sm:group-focus-within:flex"
+                        aria-label={`Remove image ${idx + 1}`}
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   ))}
                 </div>
               ) : null}
-              <label className="mt-3 block cursor-pointer rounded-xl border border-dashed border-[#E5E7EB] bg-[#F9FAFB] p-4 text-center hover:border-[#ED1D2B]">
-                <Upload className="mx-auto h-5 w-5 text-[#9CA3AF]" aria-hidden="true" />
-                <p className="mt-1.5 text-xs font-semibold text-[#111827]">
+              <label className="mt-3 block cursor-pointer rounded-lg border border-dashed border-adm-line bg-adm-sub p-4 text-center hover:border-adm-ink-3 focus-within:border-adm-ink-3">
+                <Upload className="mx-auto h-5 w-5 text-adm-ink-3" aria-hidden="true" />
+                <p className="mt-1.5 text-[13px] font-medium text-adm-ink">
                   {uploading ? "Uploading…" : "Add images"}
                 </p>
                 <input
@@ -333,6 +453,8 @@ function CatalogManager() {
                   disabled={uploading}
                   onChange={(e) => {
                     const files = Array.from(e.currentTarget.files ?? []);
+                    // Clear so picking the same file again still fires onChange.
+                    e.currentTarget.value = "";
                     files.forEach((f) => void uploadImage(f));
                   }}
                 />
@@ -359,7 +481,7 @@ function CatalogManager() {
                   onChange={(e) => setDraft({ ...draft, category: e.target.value })}
                   className={inputClass}
                 >
-                  {categories.map((c) => (
+                  {draftCategories.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
@@ -367,6 +489,9 @@ function CatalogManager() {
               <Field label="Price from (KES)">
                 <input
                   type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
                   value={draft.price_from}
                   onChange={(e) => setDraft({ ...draft, price_from: Number(e.target.value) })}
                   className={inputClass}
@@ -375,6 +500,10 @@ function CatalogManager() {
               <Field label="Sale price (KES)">
                 <input
                   type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
+                  aria-invalid={saleError ? true : undefined}
                   value={draft.sale_price ?? ""}
                   onChange={(e) =>
                     setDraft({
@@ -382,13 +511,21 @@ function CatalogManager() {
                       sale_price: e.target.value ? Number(e.target.value) : null,
                     })
                   }
-                  className={inputClass}
+                  className={`${inputClass} ${saleError ? "border-adm-coral" : ""}`}
                   placeholder="Optional"
                 />
+                {saleError ? (
+                  <span className="mt-1.5 block text-[12px] text-adm-coral" role="alert">
+                    {saleError}
+                  </span>
+                ) : null}
               </Field>
               <Field label="Stock quantity">
                 <input
                   type="number"
+                  min={0}
+                  step={1}
+                  inputMode="numeric"
                   value={draft.stock_quantity}
                   onChange={(e) => setDraft({ ...draft, stock_quantity: Number(e.target.value) })}
                   className={inputClass}
@@ -403,6 +540,24 @@ function CatalogManager() {
                   className={inputClass}
                 />
               </Field>
+              <OptionListField
+                key={`sizes-${draft.id ?? "new"}`}
+                label="Sizes"
+                value={draft.size_options}
+                placeholder={
+                  draft.size_options === undefined || draft.size_options === null
+                    ? `Default: ${sizeOptions(draft).join(", ") || "no size picker"}`
+                    : ""
+                }
+                onChange={(size_options) => setDraft({ ...draft, size_options })}
+              />
+              <OptionListField
+                key={`colors-${draft.id ?? "new"}`}
+                label="Colours"
+                value={draft.color_options}
+                placeholder={`Default: ${DEFAULT_COLORS.join(", ")}`}
+                onChange={(color_options) => setDraft({ ...draft, color_options })}
+              />
               <Field label="Badges (comma separated)">
                 <input
                   value={draft.badges.join(", ")}
@@ -435,8 +590,8 @@ function CatalogManager() {
                 />
               </Field>
             </div>
-            <div className="mt-5 flex flex-wrap gap-5 border-t border-[#F3F4F6] pt-5">
-              <label className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
+            <div className="mt-5 flex flex-wrap gap-5 border-t border-adm-line pt-5">
+              <label className="flex items-center gap-2 text-[13px] font-medium text-adm-ink-2">
                 Visible
                 <Toggle
                   checked={draft.active}
@@ -444,7 +599,7 @@ function CatalogManager() {
                   label="Product visible"
                 />
               </label>
-              <label className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
+              <label className="flex items-center gap-2 text-[13px] font-medium text-adm-ink-2">
                 Featured
                 <Toggle
                   checked={draft.featured}
@@ -456,7 +611,13 @@ function CatalogManager() {
           </div>
           <ModalFooter
             onCancel={() => setDraft(null)}
-            onSave={() => mutation.mutate(draft)}
+            onSave={() => {
+              if (draftError) {
+                toast.error(draftError);
+                return;
+              }
+              mutation.mutate(draft);
+            }}
             saving={mutation.isPending}
           />
         </Modal>
@@ -468,47 +629,65 @@ function CatalogManager() {
           subtitle="Live item details"
           onClose={() => setViewing(null)}
         >
-          <div className="grid gap-5 p-5 md:grid-cols-2 md:p-6">
-            <div className="aspect-square overflow-hidden rounded-xl bg-[#F3F4F6]">
-              {viewing.image_url ? (
+          <div className="grid gap-5 p-5 md:grid-cols-[repeat(2,minmax(0,1fr))] md:p-6">
+            <div className="aspect-square overflow-hidden rounded-lg bg-adm-sub">
+              {viewing.images[0] ? (
                 <img
-                  src={viewing.image_url}
+                  src={viewing.images[0]}
                   alt={viewing.title}
                   className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="grid h-full place-items-center text-[#9CA3AF]">
+                <div className="grid h-full place-items-center text-adm-ink-3">
                   <Package className="h-10 w-10" aria-hidden="true" />
                 </div>
               )}
             </div>
-            <div>
+            <div className="min-w-0">
               <StatusPill status={viewing.active ? "Active" : "Draft"} />
-              <h3 className="mt-4 text-2xl font-semibold text-[#111827]">{viewing.title}</h3>
-              <p className="mt-2 text-sm text-[#6B7280]">{viewing.subtitle}</p>
-              <p className="mt-8 text-3xl font-semibold text-[#ED1D2B]">
-                KES {viewing.price_from.toLocaleString("en-KE")}
+              <h3 className="mt-4 break-words text-[20px] font-semibold leading-tight tracking-[-0.02em] text-adm-ink">
+                {viewing.title}
+              </h3>
+              <p className="mt-2 break-words text-[13.5px] text-adm-ink-2">{viewing.subtitle}</p>
+              <p className="mt-6 text-[22px] font-semibold tabular-nums text-adm-ink">
+                KES{" "}
+                {(viewing.sale_price !== null && viewing.sale_price < viewing.price_from
+                  ? viewing.sale_price
+                  : viewing.price_from
+                ).toLocaleString("en-KE")}
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 {viewing.badges.map((b) => (
                   <span
                     key={b}
-                    className="rounded-full border border-[#E5E7EB] px-3 py-1 text-xs text-[#6B7280]"
+                    className="rounded-md border border-adm-line px-2 py-0.5 text-[12px] text-adm-ink-2"
                   >
                     {b}
                   </span>
                 ))}
               </div>
-              {viewing.image_url ? (
-                <a
-                  href={viewing.image_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-6 inline-flex items-center gap-1.5 text-xs font-semibold text-[#6B7280] hover:text-[#111827]"
-                >
-                  Open full image <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                </a>
-              ) : null}
+              <div className="mt-6 flex flex-wrap gap-2">
+                {viewing.id ? (
+                  <a
+                    href={`/product/${viewing.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${buttonClass.outline} h-8 px-3 text-[13px]`}
+                  >
+                    View on site <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                ) : null}
+                {viewing.images[0] ? (
+                  <a
+                    href={viewing.images[0]}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${buttonClass.ghost} h-8 px-3 text-[13px]`}
+                  >
+                    Open full image <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                ) : null}
+              </div>
             </div>
           </div>
         </Modal>
@@ -521,16 +700,12 @@ function CatalogManager() {
           onClose={() => setDeleting(null)}
         >
           <div className="p-5 md:p-6">
-            <p className="rounded-xl bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+            <p className="rounded-lg bg-adm-coral-soft px-4 py-3 text-[13.5px] text-adm-coral">
               This action cannot be undone.
             </p>
           </div>
-          <div className="flex justify-end gap-2 border-t border-[#F3F4F6] p-5 md:p-6">
-            <button
-              type="button"
-              onClick={() => setDeleting(null)}
-              className="min-h-10 rounded-xl border border-[#E5E7EB] px-4 text-xs font-semibold text-[#111827] hover:bg-[#F9FAFB]"
-            >
+          <div className="flex justify-end gap-2 border-t border-adm-line p-5 md:p-6">
+            <button type="button" onClick={() => setDeleting(null)} className={buttonClass.outline}>
               Cancel
             </button>
             <button
@@ -539,9 +714,9 @@ function CatalogManager() {
                 if (deleting.id) destroy.mutate(deleting.id);
                 setDeleting(null);
               }}
-              className="min-h-10 rounded-xl bg-[#991B1B] px-4 text-xs font-semibold text-white hover:bg-[#7F1D1D]"
+              className={buttonClass.danger}
             >
-              Confirm delete
+              Delete
             </button>
           </div>
         </Modal>

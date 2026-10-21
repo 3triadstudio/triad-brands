@@ -62,9 +62,7 @@ export function IconPicker({
 
   return (
     <div ref={containerRef} className="relative">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">
-        {label}
-      </span>
+      <span className="text-[12.5px] font-medium text-adm-ink-2">{label}</span>
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -78,12 +76,12 @@ export function IconPicker({
           ) : null}
           <span className="truncate">{value || "Choose an icon"}</span>
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-[#9CA3AF]" aria-hidden="true" />
+        <ChevronDown className="h-4 w-4 shrink-0 text-adm-ink-3" aria-hidden="true" />
       </button>
 
       {open ? (
-        <div className="absolute z-20 mt-2 w-full min-w-[280px] rounded-xl border border-[#E5E7EB] bg-white p-3 shadow-xl">
-          <label className="flex min-h-10 items-center gap-2 rounded-lg border border-[#E5E7EB] bg-[#F9FAFB] px-2.5 text-[#9CA3AF]">
+        <div className="absolute right-0 z-20 mt-2 w-[max(100%,min(280px,calc(100vw-2rem)))] rounded-lg border border-adm-line bg-adm-card p-3 shadow-xl">
+          <label className="flex min-h-9 items-center gap-2 rounded-lg border border-adm-line bg-adm-sub px-2.5 text-adm-ink-3">
             <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <input
               autoFocus
@@ -91,13 +89,13 @@ export function IconPicker({
               onChange={(event) => setQuery(event.target.value)}
               placeholder={`Search ${iconNames.length.toLocaleString()} icons…`}
               aria-label="Search icons"
-              className="min-w-0 flex-1 bg-transparent text-sm text-[#111827] outline-none placeholder:text-[#9CA3AF]"
+              className="min-w-0 flex-1 bg-transparent text-sm text-adm-ink outline-none placeholder:text-adm-ink-3"
             />
           </label>
           <div
             role="listbox"
             aria-label="Icon results"
-            className="mt-2 grid max-h-52 grid-cols-6 gap-1 overflow-y-auto sm:grid-cols-8"
+            className="mt-2 grid max-h-52 grid-cols-6 gap-1 overflow-y-auto p-1 sm:grid-cols-8"
           >
             {results.map((name) => (
               <button
@@ -111,25 +109,25 @@ export function IconPicker({
                   setOpen(false);
                   setQuery("");
                 }}
-                className={`grid h-9 place-items-center rounded-lg hover:bg-[#F3F4F6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ED1D2B] ${
-                  value === name ? "bg-[#ED1D2B]/10 text-[#ED1D2B]" : "text-[#4B5563]"
+                className={`grid h-9 place-items-center rounded-lg hover:bg-adm-sub focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-adm-brand ${
+                  value === name ? "bg-adm-brand/10 text-adm-brand" : "text-adm-ink-2"
                 }`}
               >
                 <DynamicIcon name={name} className="h-4 w-4" aria-hidden="true" />
               </button>
             ))}
             {results.length === 0 ? (
-              <p className="col-span-full py-4 text-center text-xs text-[#9CA3AF]">
+              <p className="col-span-full py-4 text-center text-xs text-adm-ink-3">
                 No icons match "{query}"
               </p>
             ) : null}
           </div>
           {!query.trim() ? (
-            <p className="mt-2 text-[10px] text-[#9CA3AF]">
+            <p className="mt-2 text-[10px] text-adm-ink-3">
               Showing popular icons — search to browse all {iconNames.length.toLocaleString()}.
             </p>
           ) : results.length === MAX_RESULTS ? (
-            <p className="mt-2 text-[10px] text-[#9CA3AF]">
+            <p className="mt-2 text-[10px] text-adm-ink-3">
               Showing the first {MAX_RESULTS} matches — keep typing to narrow it down.
             </p>
           ) : null}

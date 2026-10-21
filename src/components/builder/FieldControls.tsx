@@ -34,7 +34,7 @@ function ToggleControl({
 }) {
   return (
     <label className="flex cursor-pointer items-start justify-between gap-3 py-1.5">
-      <span>
+      <span className="min-w-0">
         <span className="text-sm text-foreground">{label}</span>
         {help ? <span className="mt-0.5 block text-xs text-muted-foreground">{help}</span> : null}
       </span>
@@ -120,11 +120,11 @@ function IconControl({
         onClick={() => setOpen((current) => !current)}
         className={cn(inputClass, "flex items-center justify-between gap-2 text-left")}
       >
-        <span className="flex items-center gap-2">
-          {Selected ? <Selected className="h-4 w-4" aria-hidden="true" /> : null}
-          {value || "None"}
+        <span className="flex min-w-0 items-center gap-2">
+          {Selected ? <Selected className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+          <span className="truncate">{value || "None"}</span>
         </span>
-        <ChevronDown className="h-4 w-4 opacity-60" />
+        <ChevronDown className="h-4 w-4 shrink-0 opacity-60" />
       </button>
       {open ? (
         <div className="mt-2 grid max-h-52 grid-cols-6 gap-1 overflow-y-auto rounded-lg border border-border bg-background p-2">
@@ -254,12 +254,12 @@ function ImageControl({
           className="mb-2 h-24 w-full rounded-lg border border-border object-cover"
         />
       ) : null}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <input
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder="https://… or /image.jpg"
-          className={inputClass}
+          className={cn(inputClass, "min-w-0 basis-full sm:flex-1 sm:basis-0")}
         />
         <button
           type="button"

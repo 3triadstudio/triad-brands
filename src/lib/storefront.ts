@@ -164,6 +164,8 @@ export interface DbProduct {
   featured: boolean;
   active: boolean;
   sort_order: number;
+  size_options?: string[] | null;
+  color_options?: string[] | null;
 }
 
 export interface DbSection {
@@ -411,8 +413,9 @@ export function useHeroSlides() {
   });
 }
 
-export function useProducts() {
+export function useProducts({ enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
+    enabled,
     queryKey: ["storefront-products"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -545,12 +548,14 @@ export async function logClick(input: {
   product_id?: string | null;
 }) {
   try {
-    await supabase.from("click_events").insert({
+    // supabase-js reports failures in `error` rather than throwing.
+    const { error } = await supabase.from("click_events").insert({
       kind: input.kind,
       label: input.label ?? "",
       category: input.category ?? "",
       product_id: input.product_id ?? null,
     } as never);
+    if (error) console.warn("click not recorded:", error.message);
   } catch {
     /* analytics must never block the user */
   }
@@ -572,18 +577,44 @@ export async function logWhatsappLead(input: {
   product_title?: string;
 }) {
   try {
-    await supabase.from("whatsapp_leads").insert({
+    const { error } = await supabase.from("whatsapp_leads").insert({
       phone: input.phone,
       name: input.name ?? "",
       message: input.message ?? "",
       product_id: input.product_id ?? null,
       product_title: input.product_title ?? "",
     } as never);
+    if (error) console.warn("WhatsApp lead not recorded:", error.message);
   } catch {
-    /* ignore */
+    /* recording the lead must never block the order */
   }
 }
 
-export function waLink(whatsapp: string, text: string) {
-  return `https://wa.me/${whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+/**
+ * Wait for fire-and-forget writes before navigating away (a page unload can
+ * cancel an in-flight request), but never for longer than `ms`.
+ */
+export async function settleBeforeLeaving(tasks: Promise<unknown>[], ms = 1200) {
+  await Promise.race([
+    Promise.allSettled(tasks),
+    new Promise((resolve) => setTimeout(resolve, ms)),
+  ]);
+}
+
+export const DEFAULT_WHATSAPP = "254700390157";
+
+/**
+ * wa.me needs the international form with no "+". Admins often save Kenyan
+ * numbers locally ("0700 390 157"), which wa.me rejects, so convert those.
+ */
+export function normalizeWhatsappNumber(raw: string | null | undefined) {
+  let digits = (raw ?? "").replace(/\D/g, "");
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("0") && digits.length === 10) digits = `254${digits.slice(1)}`;
+  if (/^[17]\d{8}$/.test(digits)) digits = `254${digits}`;
+  return digits || DEFAULT_WHATSAPP;
+}
+
+export function waLink(whatsapp: string | null | undefined, text: string) {
+  return `https://wa.me/${normalizeWhatsappNumber(whatsapp)}?text=${encodeURIComponent(text)}`;
 }

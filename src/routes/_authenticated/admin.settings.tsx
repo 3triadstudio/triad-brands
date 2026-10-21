@@ -192,8 +192,8 @@ function SiteSettingsAdmin() {
           />
         </div>
 
-        <div className="mt-6 border-t border-[#F3F4F6] pt-6">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#6B7280]">
+        <div className="mt-6 border-t border-adm-line pt-6">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.08em] text-adm-ink-2">
             Typography
           </p>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -263,8 +263,8 @@ function SiteSettingsAdmin() {
           </div>
         </div>
 
-        <div className="mt-6 border-t border-[#F3F4F6] pt-6">
-          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.08em] text-[#6B7280]">
+        <div className="mt-6 border-t border-adm-line pt-6">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.08em] text-adm-ink-2">
             Shape and rhythm
           </p>
           <div className="grid gap-4 sm:grid-cols-3">
@@ -491,7 +491,7 @@ function SettingsSection({
             type="button"
             onClick={onSave}
             disabled={saving}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[#111827] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#1F2937] disabled:opacity-60"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-adm-accent px-4 text-xs font-semibold text-adm-on-accent transition-colors hover:bg-adm-accent-hover disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5" aria-hidden="true" />{" "}
             {saving ? "Saving…" : "Save section"}
@@ -519,7 +519,7 @@ function ColorField({
           type="color"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-[#E5E7EB]"
+          className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-adm-line"
         />
         <input value={value} onChange={(e) => onChange(e.target.value)} className={inputClass} />
       </div>
@@ -541,9 +541,9 @@ function BrandAssetField({
   onChange: (file: File) => void;
 }) {
   return (
-    <div className="rounded-xl border border-[#E5E7EB] bg-[#F9FAFB] p-4">
+    <div className="rounded-lg border border-adm-line bg-adm-sub p-4">
       <div className="flex items-center gap-4">
-        <div className="grid h-16 w-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-[#E5E7EB] bg-white p-2">
+        <div className="grid h-16 w-24 shrink-0 place-items-center overflow-hidden rounded-lg border border-adm-line bg-adm-card p-2">
           {value ? (
             <img
               src={value}
@@ -551,17 +551,17 @@ function BrandAssetField({
               className="max-h-full max-w-full object-contain"
             />
           ) : (
-            <ImageIcon className="h-6 w-6 text-[#9CA3AF]" />
+            <ImageIcon className="h-6 w-6 text-adm-ink-3" />
           )}
         </div>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-[#111827]">{label}</p>
-          <p className="mt-0.5 text-xs text-[#6B7280]">
+          <p className="truncate text-sm font-semibold text-adm-ink">{label}</p>
+          <p className="mt-0.5 truncate text-xs text-adm-ink-2">
             {value ? "Custom asset active" : fallback}
           </p>
         </div>
       </div>
-      <label className="mt-3 inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-[#E5E7EB] bg-white px-3 text-xs font-semibold text-[#111827] hover:border-[#ED1D2B] hover:text-[#ED1D2B]">
+      <label className="mt-3 inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-adm-line bg-adm-card px-3 text-xs font-semibold text-adm-ink hover:border-adm-brand hover:text-adm-brand">
         <Upload className="h-3.5 w-3.5" aria-hidden="true" />
         {uploading ? "Uploading…" : "Choose image"}
         <input

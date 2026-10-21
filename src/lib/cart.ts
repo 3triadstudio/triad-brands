@@ -9,7 +9,16 @@ export type CartItem = {
   size?: string;
   color?: string;
   notes?: string;
+  /** Units in stock when added; caps the quantity. Absent for made-to-order. */
+  max?: number;
 };
+
+const HARD_MAX = 9999;
+
+function clampQuantity(quantity: number, max?: number) {
+  const cap = max && max > 0 ? Math.min(max, HARD_MAX) : HARD_MAX;
+  return Math.min(cap, Math.max(1, Math.floor(Number(quantity) || 1)));
+}
 
 const KEY = "triad.cart";
 let items: CartItem[] = [];
@@ -43,10 +52,23 @@ function emit() {
   listeners.forEach((l) => l());
 }
 
+// Another tab changed the cart: reload it so every open tab agrees.
+function onStorage(event: StorageEvent) {
+  if (event.key !== KEY) return;
+  loaded = false;
+  items = [];
+  load();
+  listeners.forEach((l) => l());
+}
+
 function subscribe(listener: () => void) {
   load();
+  if (listeners.size === 0) window.addEventListener("storage", onStorage);
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
+  };
 }
 
 const emptyItems: CartItem[] = [];
@@ -65,13 +87,17 @@ export function addToCart(item: CartItem) {
   const nextItem = {
     ...item,
     lineId: item.lineId ?? buildLineId(item),
-    quantity: Math.max(1, Number(item.quantity) || 1),
+    quantity: clampQuantity(item.quantity ?? 1, item.max),
   };
   const existingIndex = items.findIndex((current) => getCartItemKey(current) === nextItem.lineId);
   if (existingIndex >= 0) {
     items = items.map((current, index) =>
       index === existingIndex
-        ? { ...current, ...nextItem, quantity: (current.quantity ?? 1) + nextItem.quantity }
+        ? {
+            ...current,
+            ...nextItem,
+            quantity: clampQuantity((current.quantity ?? 1) + nextItem.quantity, nextItem.max),
+          }
         : current,
     );
   } else {
@@ -93,7 +119,7 @@ export function updateCartQuantity(lineId: string, quantity: number) {
   load();
   items = items.map((item) =>
     getCartItemKey(item) === lineId
-      ? { ...item, quantity: Math.max(1, Math.floor(quantity)) }
+      ? { ...item, quantity: clampQuantity(quantity, item.max) }
       : item,
   );
   emit();
@@ -118,9 +144,57 @@ export function cartEstimate(itemsToFormat: CartItem[]) {
   return itemsToFormat.reduce((total, item) => total + item.from * (item.quantity ?? 1), 0);
 }
 
-export function buildCartQuoteMessage(itemsToFormat: CartItem[]) {
+/**
+ * Bring stored lines in line with the live catalog: drop products that were
+ * removed or hidden, and refresh titles and prices that changed since adding.
+ */
+export function reconcileCart(
+  products: { id: string; title: string; price: number; stock: number }[],
+) {
+  load();
+  if (!items.length) return;
+  const byId = new Map(products.map((product) => [product.id, product]));
+  let changed = false;
+  const next: CartItem[] = [];
+  for (const item of items) {
+    const live = byId.get(item.id);
+    if (!live) {
+      changed = true;
+      continue;
+    }
+    const max = live.stock > 0 ? live.stock : undefined;
+    const quantity = clampQuantity(item.quantity ?? 1, max);
+    if (
+      live.title !== item.title ||
+      live.price !== item.from ||
+      quantity !== item.quantity ||
+      max !== item.max
+    ) {
+      changed = true;
+      const { max: _previousMax, ...rest } = item;
+      next.push({
+        ...rest,
+        title: live.title,
+        from: live.price,
+        quantity,
+        ...(max ? { max } : {}),
+      });
+    } else {
+      next.push(item);
+    }
+  }
+  if (changed) {
+    items = next;
+    emit();
+  }
+}
+
+export function buildCartQuoteMessage(
+  itemsToFormat: CartItem[],
+  { greeting = true }: { greeting?: boolean } = {},
+) {
   return [
-    "Hello Triad Brands, I'd like to request a quote for these items.",
+    greeting ? "Hello Triad Brands, I'd like to request a quote for these items." : null,
     ...itemsToFormat.map((item, index) =>
       [
         `${index + 1}. ${item.title}`,
@@ -134,5 +208,7 @@ export function buildCartQuoteMessage(itemsToFormat: CartItem[]) {
         .join("\n"),
     ),
     `Estimated total from: KES ${cartEstimate(itemsToFormat).toLocaleString("en-KE")}`,
-  ].join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }

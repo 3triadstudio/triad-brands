@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ImageIcon, Upload } from "lucide-react";
@@ -36,7 +37,7 @@ export function AssetPicker({
     { id: "branding", label: "Branding" },
   ] as const;
 
-  return (
+  const modal = (
     <Modal title="Media library" subtitle="Pick an image or upload a new one" onClose={onClose}>
       <div className="p-4 md:p-6">
         <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -85,7 +86,7 @@ export function AssetPicker({
           ) : null}
         </div>
 
-        <div className="max-h-[24rem] overflow-y-auto">
+        <div className="-m-1 max-h-[24rem] overflow-y-auto p-1">
           {assets.isPending ? (
             <p className="text-sm text-muted-foreground">Loading library…</p>
           ) : assets.isError ? (
@@ -122,4 +123,11 @@ export function AssetPicker({
       </div>
     </Modal>
   );
+
+  // The picker is opened from inside the builder's inspector, whose absolute
+  // z-30 stacking context lets the fixed mobile tab bar paint over the sheet.
+  // Portal it to the admin shell so it escapes that context but keeps the
+  // admin theme tokens.
+  if (typeof document === "undefined") return modal;
+  return createPortal(modal, document.querySelector(".admin-shell") ?? document.body);
 }

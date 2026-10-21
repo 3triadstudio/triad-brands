@@ -135,7 +135,7 @@ function HeroStudio() {
         <button
           type="button"
           onClick={() => setDraft(blank(rows.length))}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#111827] px-4 text-xs font-semibold text-white hover:bg-[#1F2937]"
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-adm-accent px-4 text-xs font-semibold text-adm-on-accent hover:bg-adm-accent-hover"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add slide
         </button>
@@ -162,9 +162,9 @@ function HeroStudio() {
             {rows.map((slide) => (
               <article
                 key={slide.id}
-                className="overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white"
+                className="overflow-hidden rounded-xl border border-adm-line bg-adm-card"
               >
-                <div className="relative aspect-[16/7] overflow-hidden bg-[#111827]">
+                <div className="relative aspect-[16/7] overflow-hidden bg-adm-accent">
                   {slide.image_url ? (
                     <img src={slide.image_url} alt="" className="h-full w-full object-cover" />
                   ) : (
@@ -174,10 +174,12 @@ function HeroStudio() {
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
                   <div className="absolute inset-x-4 bottom-3 text-white">
-                    <p className="text-[10px] uppercase tracking-[0.16em] text-white/65">
+                    <p className="truncate text-[10px] uppercase tracking-[0.16em] text-white/65">
                       {slide.eyebrow}
                     </p>
-                    <p className="mt-1 line-clamp-2 text-lg font-semibold">{slide.headline}</p>
+                    <p className="mt-1 line-clamp-2 break-words text-lg font-semibold">
+                      {slide.headline}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-center justify-between gap-2 p-4">
@@ -186,14 +188,14 @@ function HeroStudio() {
                     <button
                       type="button"
                       onClick={() => setDraft(slide)}
-                      className="min-h-9 rounded-lg border border-[#E5E7EB] px-3 text-[10px] font-semibold text-[#111827] hover:border-[#ED1D2B] hover:text-[#ED1D2B]"
+                      className="min-h-9 rounded-lg border border-adm-line px-3 text-[10px] font-semibold text-adm-ink hover:border-adm-brand hover:text-adm-brand"
                     >
                       Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => setDeleting(slide)}
-                      className="rounded-lg p-2 text-[#9CA3AF] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                      className="rounded-lg p-2 text-adm-ink-3 hover:bg-adm-coral-soft hover:text-adm-coral"
                       aria-label="Delete slide"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -213,7 +215,7 @@ function HeroStudio() {
           onClose={() => setDraft(null)}
         >
           <div className="space-y-4 p-5 md:p-6">
-            <label className="block cursor-pointer rounded-xl border border-dashed border-[#E5E7EB] bg-[#F9FAFB] p-4 text-center hover:border-[#ED1D2B]">
+            <label className="block cursor-pointer rounded-lg border border-dashed border-adm-line bg-adm-sub p-4 text-center hover:border-adm-brand">
               {draft.image_url ? (
                 <img
                   src={draft.image_url}
@@ -221,8 +223,8 @@ function HeroStudio() {
                   className="mx-auto mb-2 max-h-32 rounded-lg object-cover"
                 />
               ) : null}
-              <Upload className="mx-auto h-5 w-5 text-[#9CA3AF]" aria-hidden="true" />
-              <p className="mt-1.5 text-xs font-semibold text-[#111827]">
+              <Upload className="mx-auto h-5 w-5 text-adm-ink-3" aria-hidden="true" />
+              <p className="mt-1.5 text-xs font-semibold text-adm-ink">
                 {uploading ? "Uploading…" : draft.image_url ? "Replace image" : "Upload image"}
               </p>
               <input
@@ -283,7 +285,7 @@ function HeroStudio() {
                 />
               </Field>
             </div>
-            <label className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
+            <label className="flex items-center gap-2 text-xs font-semibold text-adm-ink-2">
               Visible
               <Toggle
                 checked={draft.active}
@@ -315,15 +317,15 @@ function HeroStudio() {
           onClose={() => setDeleting(null)}
         >
           <div className="p-5 md:p-6">
-            <p className="rounded-xl bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+            <p className="rounded-lg bg-adm-coral-soft px-4 py-3 text-sm text-adm-coral">
               This action cannot be undone.
             </p>
           </div>
-          <div className="flex justify-end gap-2 border-t border-[#F3F4F6] p-5 md:p-6">
+          <div className="flex justify-end gap-2 border-t border-adm-line p-5 md:p-6">
             <button
               type="button"
               onClick={() => setDeleting(null)}
-              className="min-h-10 rounded-xl border border-[#E5E7EB] px-4 text-xs font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+              className="min-h-9 rounded-lg border border-adm-line px-4 text-xs font-semibold text-adm-ink hover:bg-adm-sub"
             >
               Cancel
             </button>
@@ -333,7 +335,7 @@ function HeroStudio() {
                 if (deleting.id) destroy.mutate(deleting.id);
                 setDeleting(null);
               }}
-              className="min-h-10 rounded-xl bg-[#991B1B] px-4 text-xs font-semibold text-white hover:bg-[#7F1D1D]"
+              className="min-h-9 rounded-lg bg-adm-coral px-4 text-xs font-semibold text-adm-page hover:opacity-90"
             >
               Confirm delete
             </button>

@@ -11,12 +11,18 @@ const leadSchema = z.object({
   starting_point: z.string().trim().max(160).optional().default(""),
   budget: z.string().trim().max(160).optional().default(""),
   timeline: z.string().trim().max(160).optional().default(""),
-  details: z.string().trim().max(4000).optional().default(""),
+  details: z.string().trim().max(8000).optional().default(""),
 });
 
 export const submitLead = createServerFn({ method: "POST" })
-  .validator((input: unknown) => leadSchema.parse(input))
-  .handler(async ({ data }) => {
+  // Report bad input as a result rather than throwing: the caller still opens
+  // WhatsApp, so a rejected lead must never cost the customer their order.
+  .validator((input: unknown) => leadSchema.safeParse(input))
+  .handler(async ({ data: parsed }) => {
+    if (!parsed.success) {
+      return { ok: false as const, reason: "invalid" as const };
+    }
+    const data = parsed.data;
     // Same fallback chain as the shared client (src/integrations/supabase/client.ts):
     // runtime server vars first, then the build-time VITE_ values. Without it,
     // a deployment that only defines the VITE_ names renders every page fine
@@ -26,7 +32,7 @@ export const submitLead = createServerFn({ method: "POST" })
       process.env["SUPABASE_PUBLISHABLE_KEY"] || import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
     if (!url || !key) {
       console.error("lead insert skipped: Supabase URL or publishable key is not configured");
-      return { ok: false as const };
+      return { ok: false as const, reason: "unavailable" as const };
     }
     const supabase = createClient<Database>(url, key, {
       auth: { persistSession: false, autoRefreshToken: false },
@@ -55,7 +61,7 @@ export const submitLead = createServerFn({ method: "POST" })
 
     if (error) {
       console.error("lead insert failed", error.message);
-      return { ok: false as const };
+      return { ok: false as const, reason: "unavailable" as const };
     }
     return { ok: true as const };
   });

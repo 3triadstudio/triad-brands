@@ -1,11 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { ArrowLeft, ChevronUp, ChevronDown, Send } from "lucide-react";
+import { ArrowLeft, ChevronUp, ChevronDown, ImageOff, Send } from "lucide-react";
+import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import {
   legacyBlocks,
   logClick,
-  useProducts,
+  logWhatsappLead,
+  settleBeforeLeaving,
   useSiteSettings,
   usePublishedPage,
   waLink,
@@ -13,6 +15,7 @@ import {
 import type { DbProduct } from "@/lib/storefront";
 import { supabase } from "@/integrations/supabase/client";
 import { addToCart } from "@/lib/cart";
+import { colorOptions, sizeOptions, swatchFor } from "@/lib/product-options";
 import { formatKES } from "@/lib/catalog-data";
 import { breadcrumbLd, pageSeo, productLd } from "@/lib/seo";
 import type { CarouselApi } from "@/components/ui/carousel";
@@ -27,13 +30,15 @@ import {
 export const Route = createFileRoute("/product/$id")({
   component: ProductConfigurator,
   loader: async ({ params }) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("products")
       .select("*")
       .eq("id", params.id)
       .eq("active", true)
       .maybeSingle();
-    if (!data) return { product: null };
+    // A malformed id is just a missing product; anything else is a real failure.
+    if (error && error.code !== "22P02") throw new Error(error.message);
+    if (!data) throw notFound();
     const product = data as unknown as DbProduct;
     return {
       product: {
@@ -103,11 +108,11 @@ export const Route = createFileRoute("/product/$id")({
 });
 
 function ProductConfigurator() {
-  const { id } = Route.useParams();
-  const { data: products } = useProducts();
+  // The loader already fetched this product (and rendered it on the server),
+  // so the page never flashes "not found" while a client query catches up.
+  const { product } = Route.useLoaderData();
   const { data: settings } = useSiteSettings();
   const { data: pageDocument } = usePublishedPage("product");
-  const product = products?.find((p) => p.id === id);
   const productBlock = legacyBlocks(pageDocument).find((block) => block.id === "product_detail");
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -120,8 +125,14 @@ function ProductConfigurator() {
       : [];
 
   const [quantity, setQuantity] = useState(1);
-  const [selectedSize, setSelectedSize] = useState("medium");
-  const [selectedColor, setSelectedColor] = useState("black");
+  const sizes = product ? sizeOptions(product) : [];
+  const colors = product ? colorOptions(product) : [];
+  const [selectedSize, setSelectedSize] = useState<string | null>(null);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null);
+  // Fall back to the first option until the shopper picks one; options come
+  // from the product, so they aren't known on the first render.
+  const size = selectedSize && sizes.includes(selectedSize) ? selectedSize : (sizes[1] ?? sizes[0]);
+  const color = selectedColor && colors.includes(selectedColor) ? selectedColor : colors[0];
   const [notes, setNotes] = useState("");
   const maxQuantity =
     product?.stock_quantity && product.stock_quantity > 0 ? product.stock_quantity : 999;
@@ -161,27 +172,37 @@ function ProductConfigurator() {
     );
   }
 
-  const sizes = ["small", "medium", "large", "xl"];
-  const colors = ["black", "white", "navy", "red", "blue", "green"];
-
-  const handleOrderViaWhatsApp = () => {
+  const handleOrderViaWhatsApp = async () => {
     const message = [
       product.whatsapp_payload || "Hello Triad Brands, I'd like to order a product.",
       `Product: ${product.title}`,
       `Quantity: ${quantity}`,
-      `Size: ${selectedSize}`,
-      `Color: ${selectedColor}`,
+      size ? `Size: ${size}` : null,
+      color ? `Color: ${color}` : null,
       `Special requests: ${notes || "None"}`,
       `Price estimate: From ${formatKES(unitPrice * quantity)}`,
-    ].join("\n");
+    ]
+      .filter(Boolean)
+      .join("\n");
 
-    void logClick({
-      kind: "whatsapp",
-      label: product.title,
-      category: product.category,
-      product_id: product.id,
-    });
-    window.location.assign(waLink(settings?.contacts.whatsapp ?? "254700390157", message));
+    // Record the order before leaving for WhatsApp, so it shows up in the
+    // admin lead inbox; settleBeforeLeaving caps the wait so the shopper is
+    // never stuck on a slow network.
+    await settleBeforeLeaving([
+      logClick({
+        kind: "whatsapp",
+        label: product.title,
+        category: product.category,
+        product_id: product.id,
+      }),
+      logWhatsappLead({
+        phone: "",
+        message,
+        product_id: product.id,
+        product_title: product.title,
+      }),
+    ]);
+    window.location.assign(waLink(settings?.contacts.whatsapp, message));
   };
 
   const handleAddToQuote = () => {
@@ -190,9 +211,13 @@ function ProductConfigurator() {
       title: product.title,
       from: unitPrice,
       quantity,
-      size: selectedSize,
-      color: selectedColor,
+      ...(size ? { size } : {}),
+      ...(color ? { color } : {}),
       notes,
+      ...(product.stock_quantity > 0 ? { max: product.stock_quantity } : {}),
+    });
+    toast.success(`${product.title} added to your quote`, {
+      description: "Open the bag at the top of the page to send it.",
     });
   };
 
@@ -217,54 +242,71 @@ function ProductConfigurator() {
         <div className="grid gap-12 lg:grid-cols-2">
           {/* Product Image Carousel */}
           <div className="flex flex-col gap-4">
-            <div className="relative w-full overflow-hidden rounded-2xl bg-muted">
-              <Carousel setApi={setCarouselApi} className="w-full">
-                <CarouselContent className="w-full">
-                  {images.map((img, idx) => (
-                    <CarouselItem key={idx} className="w-full">
-                      <div className="relative w-full overflow-hidden rounded-2xl bg-muted">
-                        <img
-                          src={img}
-                          alt={`${product.title} - Image ${idx + 1}`}
-                          className="h-96 w-full object-cover md:h-full md:min-h-[500px]"
-                        />
-                        {/* Image counter */}
-                        <div className="absolute bottom-4 right-4 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold text-foreground backdrop-blur">
-                          <span>{idx + 1}</span>
-                          <span className="text-muted-foreground">/ {images.length}</span>
+            {images.length === 0 ? (
+              <div className="grid aspect-square w-full place-items-center rounded-2xl bg-muted text-muted-foreground">
+                <span className="flex flex-col items-center gap-2 text-sm">
+                  <ImageOff className="h-8 w-8" aria-hidden="true" />
+                  Photos coming soon
+                </span>
+              </div>
+            ) : (
+              <div className="relative w-full overflow-hidden rounded-2xl bg-muted">
+                <Carousel setApi={setCarouselApi} className="w-full">
+                  <CarouselContent className="w-full">
+                    {images.map((img, idx) => (
+                      <CarouselItem key={idx} className="w-full">
+                        <div className="relative w-full overflow-hidden rounded-2xl bg-muted">
+                          <img
+                            src={img}
+                            alt={`${product.title} - Image ${idx + 1}`}
+                            className="h-96 w-full object-cover md:h-full md:min-h-[500px]"
+                          />
+                          {/* Image counter */}
+                          <div className="absolute bottom-4 right-4 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold text-foreground backdrop-blur">
+                            <span>{idx + 1}</span>
+                            <span className="text-muted-foreground">/ {images.length}</span>
+                          </div>
                         </div>
-                      </div>
-                    </CarouselItem>
-                  ))}
-                </CarouselContent>
-                <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-background/90 hover:bg-background" />
-                <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-background/90 hover:bg-background" />
-              </Carousel>
-            </div>
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  {images.length > 1 ? (
+                    <>
+                      <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-background/90 hover:bg-background" />
+                      <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-background/90 hover:bg-background" />
+                    </>
+                  ) : null}
+                </Carousel>
+              </div>
+            )}
 
             {/* Thumbnail Gallery */}
-            <div className="flex gap-2 overflow-x-auto">
-              {images.map((img, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => {
-                    carouselApi?.scrollTo(idx);
-                    setCurrentImageIndex(idx);
-                  }}
-                  className={`relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
-                    currentImageIndex === idx
-                      ? "border-accent shadow-md"
-                      : "border-border hover:border-accent/50"
-                  }`}
-                >
-                  <img
-                    src={img}
-                    alt={`Thumbnail ${idx + 1}`}
-                    className="h-full w-full object-cover"
-                  />
-                </button>
-              ))}
-            </div>
+            {images.length > 1 ? (
+              <div className="flex gap-2 overflow-x-auto">
+                {images.map((img, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    aria-label={`Show image ${idx + 1}`}
+                    onClick={() => {
+                      carouselApi?.scrollTo(idx);
+                      setCurrentImageIndex(idx);
+                    }}
+                    className={`relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
+                      currentImageIndex === idx
+                        ? "border-accent shadow-md"
+                        : "border-border hover:border-accent/50"
+                    }`}
+                  >
+                    <img
+                      src={img}
+                      alt={`Thumbnail ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
 
           {/* Configuration Panel */}
@@ -331,66 +373,68 @@ function ProductConfigurator() {
                 </div>
               </div>
 
-              {/* Size */}
-              <div>
-                <label className="label-mono block text-sm font-semibold text-foreground">
-                  Size
-                </label>
-                <div className="mt-3 grid grid-cols-4 gap-2">
-                  {sizes.map((size) => (
-                    <button
-                      key={size}
-                      type="button"
-                      onClick={() => setSelectedSize(size)}
-                      className={`rounded-lg border px-3 py-2 text-sm font-medium transition-all ${
-                        selectedSize === size
-                          ? "border-accent bg-accent text-accent-foreground"
-                          : "border-border bg-background hover:border-accent/50"
-                      }`}
-                    >
-                      {size.charAt(0).toUpperCase() + size.slice(1)}
-                    </button>
-                  ))}
+              {sizes.length ? (
+                <div>
+                  <p className="label-mono block text-sm font-semibold text-foreground">Size</p>
+                  <div
+                    className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2"
+                    role="radiogroup"
+                    aria-label="Size"
+                  >
+                    {sizes.map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        role="radio"
+                        aria-checked={size === option}
+                        onClick={() => setSelectedSize(option)}
+                        className={`min-w-0 truncate rounded-lg border px-3 py-2 text-sm font-medium transition-all ${
+                          size === option
+                            ? "border-accent bg-accent text-accent-foreground"
+                            : "border-border bg-background hover:border-accent/50"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              ) : null}
 
-              {/* Color */}
-              <div>
-                <label className="label-mono block text-sm font-semibold text-foreground">
-                  Color
-                </label>
-                <div className="mt-3 grid grid-cols-6 gap-2">
-                  {colors.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => setSelectedColor(color)}
-                      className={`rounded-lg border-2 px-3 py-2 text-xs font-medium transition-all ${
-                        selectedColor === color
-                          ? "border-accent"
-                          : "border-transparent hover:border-border"
-                      }`}
-                      style={{
-                        backgroundColor:
-                          color === "black"
-                            ? "#000"
-                            : color === "white"
-                              ? "#fff"
-                              : color === "navy"
-                                ? "#001f3f"
-                                : color === "red"
-                                  ? "#e63946"
-                                  : color === "blue"
-                                    ? "#0066ff"
-                                    : "#2ecc71",
-                        color: ["white", "blue"].includes(color) ? "#000" : "#fff",
-                      }}
-                    >
-                      {color.charAt(0).toUpperCase()}
-                    </button>
-                  ))}
+              {colors.length ? (
+                <div>
+                  <p className="label-mono block text-sm font-semibold text-foreground">
+                    Color <span className="normal-case tracking-normal">· {color}</span>
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Color">
+                    {colors.map((option) => {
+                      const swatch = swatchFor(option);
+                      return (
+                        <button
+                          key={option}
+                          type="button"
+                          role="radio"
+                          aria-checked={color === option}
+                          onClick={() => setSelectedColor(option)}
+                          title={option}
+                          className={`inline-flex min-h-10 max-w-full items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-3 text-sm font-medium transition-all ${
+                            color === option
+                              ? "border-accent ring-2 ring-accent/25"
+                              : "border-border bg-background hover:border-accent/50"
+                          }`}
+                        >
+                          <span
+                            className="h-6 w-6 shrink-0 rounded-full border border-black/10"
+                            style={{ background: swatch ?? "var(--muted)" }}
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{option}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
+              ) : null}
 
               {/* Notes */}
               <div>
@@ -417,7 +461,7 @@ function ProductConfigurator() {
               {/* Order Button */}
               <button
                 type="button"
-                onClick={handleOrderViaWhatsApp}
+                onClick={() => void handleOrderViaWhatsApp()}
                 className="group mt-2 w-full rounded-full bg-accent py-4 text-sm font-semibold text-accent-foreground transition-all hover:-translate-y-1 hover:shadow-lg active:translate-y-0"
               >
                 <span className="inline-flex items-center gap-2">

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, X } from "lucide-react";
 
 import { FieldControl, ControlLabel } from "@/components/builder/FieldControls";
 import { inputClass } from "@/components/admin/ui";
@@ -31,6 +31,7 @@ export function Inspector({
   onVisibilityChange,
   onLabelChange,
   onUpload,
+  onClose,
   className = "",
 }: {
   element: BuilderElement | null;
@@ -41,18 +42,36 @@ export function Inspector({
   onVisibilityChange: (breakpoint: Breakpoint, visible: boolean) => void;
   onLabelChange: (label: string) => void;
   onUpload?: (file: File) => Promise<string>;
+  /** Shown below 2xl, where the inspector floats over the canvas. */
+  onClose?: () => void;
   className?: string;
 }) {
   const [tab, setTab] = useState<Tab>("content");
 
+  const closeButton = onClose ? (
+    <button
+      type="button"
+      onClick={onClose}
+      aria-label="Close inspector"
+      title="Close"
+      className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground 2xl:hidden"
+    >
+      <X className="h-4 w-4" />
+    </button>
+  ) : null;
+
   if (!element) {
     return (
       <aside
-        className={cn("w-[20rem] shrink-0 border-l border-border bg-background p-5", className)}
+        className={cn(
+          "w-[min(20rem,100%)] shrink-0 items-start gap-2 border-l border-border bg-background p-5",
+          className,
+        )}
       >
-        <p className="text-sm text-muted-foreground">
+        <p className="min-w-0 flex-1 text-sm text-muted-foreground">
           Select anything on the page to edit its content, styling and visibility.
         </p>
+        {closeButton}
       </aside>
     );
   }
@@ -64,14 +83,17 @@ export function Inspector({
   return (
     <aside
       className={cn(
-        "flex w-[20rem] shrink-0 flex-col border-l border-border bg-background",
+        "flex w-[min(20rem,100%)] shrink-0 flex-col border-l border-border bg-background",
         className,
       )}
     >
       <div className="border-b border-border p-4">
-        <p className="text-[0.7rem] uppercase tracking-[0.08em] text-muted-foreground">
-          {definition?.label ?? element.type}
-        </p>
+        <div className="flex items-center gap-2">
+          <p className="min-w-0 flex-1 truncate text-[0.7rem] uppercase tracking-[0.08em] text-muted-foreground">
+            {definition?.label ?? element.type}
+          </p>
+          {closeButton}
+        </div>
         <input
           value={element.label ?? ""}
           onChange={(event) => onLabelChange(event.target.value)}
@@ -249,7 +271,7 @@ export function Inspector({
               <h3 className="text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-foreground">
                 Element ID
               </h3>
-              <p className="rounded-md bg-muted/60 px-3 py-2 font-mono text-xs text-muted-foreground">
+              <p className="break-all rounded-md bg-muted/60 px-3 py-2 font-mono text-xs text-muted-foreground">
                 {element.id}
               </p>
               <p className="text-xs text-muted-foreground">

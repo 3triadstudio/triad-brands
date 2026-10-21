@@ -64,9 +64,40 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+  --color-adm-page: var(--adm-page);
+  --color-adm-inset: var(--adm-inset);
+  --color-adm-card: var(--adm-card);
+  --color-adm-sub: var(--adm-sub);
+  --color-adm-inverse: var(--adm-inverse);
+  --color-adm-on-inverse: var(--adm-on-inverse);
+  --color-adm-ink: var(--adm-ink);
+  --color-adm-ink-2: var(--adm-ink-2);
+  --color-adm-ink-3: var(--adm-ink-3);
+  --color-adm-line: var(--adm-line);
+  --color-adm-line-2: var(--adm-line-2);
+  --color-adm-accent: var(--adm-accent);
+  --color-adm-accent-hover: var(--adm-accent-hover);
+  --color-adm-on-accent: var(--adm-on-accent);
+  --color-adm-accent-soft: var(--adm-accent-soft);
+  --color-adm-brand: var(--adm-brand);
+  --color-adm-brand-ink: var(--adm-brand-ink);
+  --color-adm-brand-soft: var(--adm-brand-soft);
+  --color-adm-green: var(--adm-green);
+  --color-adm-green-soft: var(--adm-green-soft);
+  --color-adm-amber: var(--adm-amber);
+  --color-adm-amber-soft: var(--adm-amber-soft);
+  --color-adm-coral: var(--adm-coral);
+  --color-adm-coral-soft: var(--adm-coral-soft);
+  --color-adm-info: var(--adm-info);
+  --color-adm-info-soft: var(--adm-info-soft);
+  --color-adm-sun: var(--adm-sun);
+  --color-adm-sun-soft: var(--adm-sun-soft);
 }
 
-:root {
+/* The admin re-points these tokens at its own palette; .builder-site restores
+   the storefront values inside the page builder canvas. */
+:root,
+.admin-shell .builder-site {
   --radius: 1.25rem;
   --background: oklch(0.988 0.003 95);
   --foreground: oklch(0.209 0.079 271.5);
@@ -223,10 +254,6 @@
   font-weight: 800;
   letter-spacing: -0.035em;
   line-height: 0.95;
-}
-
-.admin-shell :is(h1, h2, h3) {
-  font-family: var(--font-display);
 }
 
 @utility label-mono {
@@ -415,7 +442,8 @@
 .login-brand-panel::after {
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
   background-size: 42px 42px;
   content: "";
@@ -697,5 +725,258 @@
   .login-submit,
   .login-input-wrap {
     transition: none;
+  }
+}
+
+/*
+ * Admin dashboard.
+ *
+ * Everything inside .admin-shell draws from the --adm-* palette (Tailwind
+ * classes bg-adm-*, text-adm-*, border-adm-*). The shell sets data-theme to
+ * "light" or "dark"; the shadcn tokens are re-pointed here so shared UI and
+ * the page builder chrome follow the theme too.
+ */
+.admin-shell {
+  /* Triad identity: navy #101532, red #ED1E2C, yellow #FBA919 (logo files). */
+  --adm-brand: #ed1e2c;
+  --adm-sun: #fba919;
+  --adm-page: #f6f6f2;
+  --adm-inset: #fcfcfa;
+  --adm-card: #ffffff;
+  --adm-sub: #f0f0eb;
+  --adm-inverse: #101532;
+  --adm-on-inverse: #ffffff;
+  --adm-ink: #101532;
+  --adm-ink-2: #535773;
+  --adm-ink-3: #8a8da3;
+  --adm-line: #e5e5e0;
+  --adm-line-2: #a9abbd;
+  --adm-accent: #101532;
+  --adm-accent-hover: #232a55;
+  --adm-on-accent: #ffffff;
+  --adm-accent-soft: #ebecf2;
+  --adm-brand-ink: #c8101d;
+  --adm-brand-soft: #fdebec;
+  --adm-sun-soft: #fff4dd;
+  --adm-green: #047857;
+  --adm-green-soft: #ecfdf5;
+  --adm-amber: #b26a00;
+  --adm-amber-soft: #fff4dd;
+  --adm-coral: #c8101d;
+  --adm-coral-soft: #fdebec;
+  --adm-info: #2f4ab8;
+  --adm-info-soft: #eef1fc;
+  --adm-chart-ink: #101532;
+  --adm-shadow-sm: 0 1px 2px #1015320d;
+  --adm-shadow-md: 0 4px 12px #10153214, 0 1px 3px #1015320d;
+  --adm-shadow-lg: 0 16px 48px #10153229, 0 4px 12px #10153214;
+  --adm-scrim: #10153266;
+  --adm-ring: color-mix(in srgb, var(--adm-ink) 18%, transparent);
+
+  --radius: 0.5rem;
+  --background: var(--adm-inset);
+  --foreground: var(--adm-ink);
+  --card: var(--adm-card);
+  --card-foreground: var(--adm-ink);
+  --popover: var(--adm-card);
+  --popover-foreground: var(--adm-ink);
+  --primary: var(--adm-accent);
+  --primary-foreground: var(--adm-on-accent);
+  --secondary: var(--adm-sub);
+  --secondary-foreground: var(--adm-ink);
+  --muted: var(--adm-sub);
+  --muted-foreground: var(--adm-ink-2);
+  --accent: var(--adm-brand);
+  --accent-foreground: #ffffff;
+  --amber: var(--adm-sun);
+  --destructive: var(--adm-coral);
+  --border: var(--adm-line);
+  --input: var(--adm-line);
+  --ring: var(--adm-ring);
+
+  min-height: 100dvh;
+  background: var(--adm-page);
+  color: var(--adm-ink);
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  line-height: 1.5;
+  color-scheme: light;
+  -webkit-font-smoothing: antialiased;
+}
+
+.admin-shell[data-theme="dark"] {
+  --adm-page: #070918;
+  --adm-inset: #0b0e22;
+  --adm-card: #11152e;
+  --adm-sub: #191e3b;
+  --adm-inverse: #f4f4f7;
+  --adm-on-inverse: #101532;
+  --adm-ink: #f4f4f7;
+  --adm-ink-2: #a9acc2;
+  --adm-ink-3: #737793;
+  --adm-line: #242a4a;
+  --adm-line-2: #4f5578;
+  --adm-accent: #f4f4f7;
+  --adm-accent-hover: #d9dae4;
+  --adm-on-accent: #101532;
+  --adm-accent-soft: #1f2545;
+  --adm-brand: #ff3b48;
+  --adm-brand-ink: #ff7a83;
+  --adm-brand-soft: #2c1020;
+  --adm-sun-soft: #2b2110;
+  --adm-green: #34d399;
+  --adm-green-soft: #0e2a20;
+  --adm-amber: #fbbf24;
+  --adm-amber-soft: #2b2110;
+  --adm-coral: #ff7a83;
+  --adm-coral-soft: #2c1020;
+  --adm-info: #93a8ff;
+  --adm-info-soft: #151d42;
+  --adm-chart-ink: #c9cbe0;
+  --adm-shadow-sm: 0 1px 2px #00000066;
+  --adm-shadow-md: 0 4px 12px #00000080, 0 1px 3px #00000066;
+  --adm-shadow-lg: 0 16px 48px #000000cc, 0 4px 12px #00000080;
+  --adm-scrim: #000000a6;
+  color-scheme: dark;
+}
+
+.admin-shell :is(h1, h2, h3) {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Small mono caps, as on the storefront's labels. */
+.admin-shell .adm-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.admin-shell .adm-logo-dark {
+  display: none;
+}
+
+.admin-shell[data-theme="dark"] .adm-logo-dark {
+  display: block;
+}
+
+.admin-shell[data-theme="dark"] .adm-logo-light {
+  display: none;
+}
+
+.admin-shell .builder-site {
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+.admin-shell .builder-site :is(h1, h2, h3) {
+  font-weight: revert;
+  letter-spacing: normal;
+}
+
+.admin-shell ::selection {
+  background: var(--adm-brand-soft);
+  color: var(--adm-ink);
+}
+
+.admin-shell :focus-visible {
+  outline: 2px solid var(--adm-brand);
+  outline-offset: 2px;
+}
+
+.admin-shell .adm-accent-name {
+  color: var(--adm-brand);
+}
+
+.admin-shell .adm-shadow-sm {
+  box-shadow: var(--adm-shadow-sm);
+}
+
+.admin-shell .adm-shadow-md {
+  box-shadow: var(--adm-shadow-md);
+}
+
+.admin-shell .adm-shadow-lg {
+  box-shadow: var(--adm-shadow-lg);
+}
+
+.admin-shell .adm-scrim {
+  background: var(--adm-scrim);
+}
+
+.admin-shell .adm-pop {
+  animation: adm-pop 0.12s ease-out;
+}
+
+.admin-shell .adm-rise {
+  animation: adm-rise 0.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 40ms);
+}
+
+.admin-shell .adm-skel {
+  display: block;
+  border-radius: 6px;
+  background: var(--adm-sub);
+  animation: adm-skel 1.4s ease-in-out infinite;
+}
+
+.admin-shell .adm-sheet {
+  animation: adm-sheet 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.admin-shell .adm-tabbar {
+  background: color-mix(in srgb, var(--adm-page) 88%, transparent);
+  backdrop-filter: saturate(1.4) blur(16px);
+}
+
+@keyframes adm-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+
+@keyframes adm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes adm-skel {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes adm-sheet {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+/* Recharts draws with SVG attributes, which can't read CSS variables. */
+.admin-shell .adm-chart .recharts-bar-rectangle path {
+  fill: var(--adm-brand);
+}
+
+.admin-shell .adm-chart[data-series="ink"] .recharts-bar-rectangle path {
+  fill: var(--adm-chart-ink);
+}
+
+.admin-shell .adm-chart .recharts-cartesian-axis-tick-value {
+  fill: var(--adm-ink-3);
+}
+
+.admin-shell .adm-chart .adm-chart-cursor {
+  fill: color-mix(in srgb, var(--adm-brand) 12%, transparent);
+}
+
+@media (forced-colors: active) {
+  .admin-shell .adm-chart .recharts-bar-rectangle path {
+    fill: CanvasText;
   }
 }

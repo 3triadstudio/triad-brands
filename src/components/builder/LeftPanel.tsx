@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronRight, Eye, EyeOff, Layers, Plus } from "lucide-react";
+import { ChevronRight, Eye, EyeOff, Layers, Plus, X } from "lucide-react";
 
 import { iconRegistry } from "@/lib/builder/icons";
 import { widgetCategories, widgetDefinitions, widgetLabel } from "@/lib/builder/registry";
@@ -17,12 +17,15 @@ export function LeftPanel({
   selectedId,
   onSelect,
   onToggleVisible,
+  onClose,
   className = "",
 }: {
   root: BuilderElement[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onToggleVisible: (id: string) => void;
+  /** Shown below 2xl, where the panel floats over the canvas. */
+  onClose?: () => void;
   className?: string;
 }) {
   const [mode, setMode] = useState<"widgets" | "layers">("widgets");
@@ -30,7 +33,7 @@ export function LeftPanel({
   return (
     <aside
       className={cn(
-        "flex w-[17rem] shrink-0 flex-col border-r border-border bg-background",
+        "flex w-[min(17rem,calc(100%-2.5rem))] shrink-0 flex-col border-r border-border bg-background",
         className,
       )}
     >
@@ -61,6 +64,17 @@ export function LeftPanel({
           <Layers className="h-3.5 w-3.5" />
           Layers
         </button>
+        {onClose ? (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close widgets panel"
+            title="Close"
+            className="shrink-0 px-3 text-muted-foreground transition-colors hover:text-foreground 2xl:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        ) : null}
       </div>
 
       <div className="flex-1 overflow-y-auto p-3">
@@ -87,7 +101,9 @@ export function LeftPanel({
                         className="flex cursor-grab flex-col items-center gap-1.5 rounded-lg border border-border px-2 py-3 text-center transition-colors hover:border-accent hover:bg-accent/5 active:cursor-grabbing"
                       >
                         <WidgetIcon name={widget.icon} className="h-4 w-4 text-accent" />
-                        <span className="text-[0.7rem] leading-tight">{widget.label}</span>
+                        <span className="max-w-full break-words text-[0.7rem] leading-tight">
+                          {widget.label}
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -141,7 +157,7 @@ function LayerTree({
                 "group flex items-center gap-1 rounded-md px-1.5 py-1.5 text-xs transition-colors",
                 selectedId === element.id ? "bg-accent/15 text-accent" : "hover:bg-muted",
               )}
-              style={{ paddingLeft: `${depth * 12 + 6}px` }}
+              style={{ paddingLeft: `${Math.min(depth, 6) * 12 + 6}px` }}
             >
               {hasChildren ? (
                 <button
@@ -162,14 +178,17 @@ function LayerTree({
               <button
                 type="button"
                 onClick={() => onSelect(element.id)}
-                className={cn("flex-1 truncate text-left", hidden && "line-through opacity-50")}
+                className={cn(
+                  "min-w-0 flex-1 truncate text-left",
+                  hidden && "line-through opacity-50",
+                )}
               >
                 {widgetLabel(element)}
               </button>
               <button
                 type="button"
                 onClick={() => onToggleVisible(element.id)}
-                className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
                 aria-label={hidden ? "Show" : "Hide"}
               >
                 {hidden ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}

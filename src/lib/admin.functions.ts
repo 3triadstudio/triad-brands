@@ -2,6 +2,53 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { getMyRole, canViewDashboard, requireAdmin, APP_ROLES, type AppRole } from "@/lib/access";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+
+/* ---------------------------------------------------------------------- */
+/* Capabilities                                                            */
+/* ---------------------------------------------------------------------- */
+
+type Capability = "catalog" | "content" | "leads" | "projects" | "settings" | "dashboard";
+
+/** Role defaults from public.has_capability, used only if the RPC isn't deployed yet. */
+const capabilityDefaults: Record<Capability, AppRole[]> = {
+  catalog: ["admin", "editor"],
+  content: ["admin", "editor"],
+  leads: ["admin", "editor"],
+  projects: ["admin", "editor", "author"],
+  settings: ["admin", "editor"],
+  dashboard: ["admin", "editor", "author", "contributor"],
+};
+
+type CapabilityContext = { supabase: SupabaseClient<Database>; userId: string };
+type RpcResult = { data: unknown; error: { code?: string; message: string } | null };
+
+/**
+ * Server-side mirror of the RLS check: asks Postgres' `has_capability` (the
+ * same function the policies use, so per-user `permissions` overrides apply)
+ * as the signed-in user. Falls back to the role defaults only when the
+ * function itself is missing; any other error denies.
+ */
+async function requireCapability(context: CapabilityContext, capability: Capability) {
+  const client = context.supabase as unknown as {
+    rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<RpcResult>;
+  };
+  const { data, error } = await client.rpc("has_capability", {
+    _user_id: context.userId,
+    _capability: capability,
+  });
+  let allowed: boolean;
+  if (!error) {
+    allowed = data === true;
+  } else if (error.code === "PGRST202" || error.code === "42883") {
+    const role = await getMyRole(context);
+    allowed = role !== null && capabilityDefaults[capability].includes(role);
+  } else {
+    throw new Error(error.message);
+  }
+  if (!allowed) throw new Error(`Forbidden: this action requires the ${capability} permission.`);
+}
 
 /* ---------------------------------------------------------------------- */
 /* Access                                                                  */
@@ -35,10 +82,13 @@ export const getDashboardMetrics = createServerFn({ method: "GET" })
     const since = new Date(Date.now() - data.days * 24 * 3600 * 1000).toISOString();
 
     const results = await Promise.all([
-      sb.from("click_events").select("kind, category, created_at").gte("created_at", since),
+      sb
+        .from("click_events")
+        .select("kind, category, product_id, created_at")
+        .gte("created_at", since),
       sb.from("leads").select("status, created_at").gte("created_at", since),
       sb.from("whatsapp_leads").select("status, created_at").gte("created_at", since),
-      sb.from("products").select("id, active"),
+      sb.from("products").select("id, title, active"),
     ]);
     const failed = results.find((r) => r.error);
     if (failed?.error) throw new Error(failed.error.message);
@@ -47,8 +97,10 @@ export const getDashboardMetrics = createServerFn({ method: "GET" })
     const clickRows = (clicks.data ?? []) as {
       kind: string;
       category: string;
+      product_id: string | null;
       created_at: string;
     }[];
+    const productRows = (products.data ?? []) as { id: string; title: string; active: boolean }[];
     const leadRows = (leads.data ?? []) as { status: string; created_at: string }[];
     const waRows = (waLeads.data ?? []) as { status: string; created_at: string }[];
 
@@ -87,15 +139,32 @@ export const getDashboardMetrics = createServerFn({ method: "GET" })
       });
     }
 
+    const byProduct = new Map<string, number>();
+    const byKind = new Map<string, number>();
+    for (const c of clickRows) {
+      if (c.product_id) byProduct.set(c.product_id, (byProduct.get(c.product_id) ?? 0) + 1);
+      const kind = c.kind || "other";
+      byKind.set(kind, (byKind.get(kind) ?? 0) + 1);
+    }
+    const titleById = new Map(productRows.map((p) => [p.id, p.title]));
+    const topProducts = [...byProduct.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([id, count]) => ({ id, title: titleById.get(id) ?? "Removed product", clicks: count }));
+    const clicksByKind = [...byKind.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([kind, count]) => ({ kind, clicks: count }));
+
     return {
       totalClicks: clickRows.length,
       totalLeads,
       pendingLeads: waRows.filter((l) => l.status === "pending").length,
       conversionRate: totalLeads ? Math.round((won / totalLeads) * 100) : 0,
       topCategory: { name: topCategory[0], count: topCategory[1] },
-      activeProducts: ((products.data ?? []) as { active: boolean }[]).filter((p) => p.active)
-        .length,
+      activeProducts: productRows.filter((p) => p.active).length,
       velocity,
+      topProducts,
+      clicksByKind,
     };
   });
 
@@ -114,7 +183,10 @@ export const uploadAsset = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => uploadSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context);
+    // Product images belong to the catalog capability (matches the storage
+    // policy); every other folder stays administrator-only.
+    if (data.folder === "products") await requireCapability(context, "catalog");
+    else await requireAdmin(context);
     const extension =
       data.filename
         .split(".")
@@ -174,24 +246,32 @@ export const deleteAsset = createServerFn({ method: "POST" })
 /* Catalog (products)                                                     */
 /* ---------------------------------------------------------------------- */
 
-const productSchema = z.object({
-  id: z.string().uuid().optional(),
-  title: z.string().trim().min(1).max(200),
-  sku: z.string().trim().max(80).default(""),
-  subtitle: z.string().trim().max(300).default(""),
-  description: z.string().trim().max(4000).default(""),
-  category: z.string().trim().min(1).max(80),
-  badges: z.array(z.string().trim().max(60)).default([]),
-  price_from: z.number().min(0).default(0),
-  sale_price: z.number().min(0).nullable().default(null),
-  stock_quantity: z.number().int().min(0).default(0),
-  image_url: z.string().trim().max(600).nullable().default(null),
-  images: z.array(z.string().trim().max(600)).default([]),
-  whatsapp_payload: z.string().trim().max(2000).default(""),
-  featured: z.boolean().default(false),
-  active: z.boolean().default(true),
-  sort_order: z.number().int().default(0),
-});
+const productSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    title: z.string().trim().min(1).max(200),
+    sku: z.string().trim().max(80).default(""),
+    subtitle: z.string().trim().max(300).default(""),
+    description: z.string().trim().max(4000).default(""),
+    category: z.string().trim().min(1).max(80),
+    badges: z.array(z.string().trim().max(60)).default([]),
+    price_from: z.number().int().min(0).default(0),
+    sale_price: z.number().int().min(0).nullable().default(null),
+    stock_quantity: z.number().int().min(0).default(0),
+    image_url: z.string().trim().max(600).nullable().default(null),
+    images: z.array(z.string().trim().max(600)).default([]),
+    whatsapp_payload: z.string().trim().max(2000).default(""),
+    featured: z.boolean().default(false),
+    active: z.boolean().default(true),
+    sort_order: z.number().int().default(0),
+    // Optional so saves keep working before the product_options migration runs.
+    size_options: z.array(z.string().trim().min(1).max(40)).max(30).nullable().optional(),
+    color_options: z.array(z.string().trim().min(1).max(40)).max(30).nullable().optional(),
+  })
+  .refine((p) => p.sale_price === null || p.sale_price < p.price_from, {
+    message: "Sale price must be lower than the regular price.",
+    path: ["sale_price"],
+  });
 
 export const listProducts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -209,7 +289,7 @@ export const upsertProduct = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => productSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context);
+    await requireCapability(context, "catalog");
     const { error } = await context.supabase.from("products").upsert(data as never);
     if (error) throw new Error(error.message);
     return { ok: true as const };
@@ -219,7 +299,7 @@ export const deleteProduct = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context);
+    await requireCapability(context, "catalog");
     const { error } = await context.supabase.from("products").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true as const };
@@ -467,15 +547,22 @@ export const updateLead = createServerFn({ method: "POST" })
     z
       .object({
         id: z.string().uuid(),
-        status: z.enum(["new", "in_review", "won", "archived"]),
+        status: z.enum(["new", "in_review", "won", "archived"]).optional(),
+        notes: z.string().max(4000).nullable().optional(),
+      })
+      .refine((v) => v.status !== undefined || v.notes !== undefined, {
+        message: "Nothing to update.",
       })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context);
+    await requireCapability(context, "leads");
+    const patch: { status?: string; notes?: string | null } = {};
+    if (data.status !== undefined) patch.status = data.status;
+    if (data.notes !== undefined) patch.notes = data.notes?.trim() ? data.notes : null;
     const { error } = await context.supabase
       .from("leads")
-      .update({ status: data.status } as never)
+      .update(patch as never)
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true as const };
@@ -514,7 +601,7 @@ export const updateWhatsappLead = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await requireAdmin(context);
+    await requireCapability(context, "leads");
     const { error } = await context.supabase
       .from("whatsapp_leads")
       .update({ status: data.status } as never)

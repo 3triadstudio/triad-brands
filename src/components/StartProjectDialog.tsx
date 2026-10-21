@@ -23,8 +23,15 @@ import {
 } from "@/components/ui/select";
 import { services } from "@/lib/site-data";
 import { submitLead } from "@/lib/leads.functions";
-import { buildCartQuoteMessage, type CartItem } from "@/lib/cart";
-import { useSiteSettings } from "@/lib/storefront";
+import { buildCartQuoteMessage, cartEstimate, clearCart, type CartItem } from "@/lib/cart";
+import { formatKES } from "@/lib/catalog-data";
+import {
+  logClick,
+  logWhatsappLead,
+  settleBeforeLeaving,
+  useSiteSettings,
+  waLink,
+} from "@/lib/storefront";
 
 type FormState = {
   service: string;
@@ -32,6 +39,7 @@ type FormState = {
   name: string;
   company: string;
   email: string;
+  phone: string;
   brief: string;
 };
 
@@ -41,8 +49,13 @@ const empty: FormState = {
   name: "",
   company: "",
   email: "",
+  phone: "",
   brief: "",
 };
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// leads.details holds up to 8000 characters; leave room for the brief.
+const DETAILS_LIMIT = 7900;
 
 const steps = ["Project details", "Contact info"] as const;
 
@@ -55,8 +68,12 @@ export function StartProjectDialog({
   children: ReactNode;
   quoteItems?: CartItem[];
 }) {
+  // A cart quote already says what's wanted, so it skips the project step.
+  const quoteMode = quoteItems.length > 0;
+  const firstStep = quoteMode ? 1 : 0;
   const [open, setOpen] = useState(false);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(firstStep);
+  const [emailTouched, setEmailTouched] = useState(false);
   const [form, setForm] = useState<FormState>(empty);
   const [sending, setSending] = useState(false);
   const submitLeadFn = useServerFn(submitLead);
@@ -64,54 +81,85 @@ export function StartProjectDialog({
 
   const set = (k: keyof FormState, v: string) => setForm((f) => ({ ...f, [k]: v }));
 
+  const emailValid = EMAIL.test(form.email.trim());
   const canContinue =
-    step === 0 ? Boolean(form.service && form.scope) : Boolean(form.name && form.email);
+    step === 0
+      ? Boolean(form.service && form.scope)
+      : Boolean(form.name.trim() && emailValid && form.name.length <= 120);
 
   const reset = () => {
-    setStep(0);
+    setStep(firstStep);
     setForm(empty);
+    setEmailTouched(false);
   };
 
   const submit = async () => {
     setSending(true);
+    const quoteMessage = quoteMode ? buildCartQuoteMessage(quoteItems, { greeting: false }) : "";
+    const message = [
+      quoteMode
+        ? "Hello Triad Brands, I'd like a quote for these items."
+        : "Hello Triad Brands, I'd like to request a quote.",
+      quoteMode ? null : `Service: ${form.service}`,
+      quoteMode ? null : `Starting point: ${form.scope}`,
+      `Name: ${form.name}`,
+      `Company: ${form.company || "Not provided"}`,
+      `Email: ${form.email}`,
+      form.phone ? `Phone: ${form.phone}` : null,
+      `Brief: ${form.brief || "Not provided"}`,
+      quoteMessage,
+    ]
+      .filter(Boolean)
+      .join("\n");
+
+    let saved = false;
     try {
-      const quoteMessage = quoteItems.length ? buildCartQuoteMessage(quoteItems) : "";
-      const message = [
-        "Hello Triad Brands, I'd like to request a quote.",
-        `Service: ${form.service}`,
-        `Starting point: ${form.scope}`,
-        `Name: ${form.name}`,
-        `Company: ${form.company || "Not provided"}`,
-        `Email: ${form.email}`,
-        `Brief: ${form.brief || "Not provided"}`,
-        quoteMessage,
-      ]
+      const details = [form.phone ? `Phone: ${form.phone}` : "", form.brief, quoteMessage]
         .filter(Boolean)
-        .join("\n");
+        .join("\n\n")
+        .slice(0, DETAILS_LIMIT);
       const result = await submitLeadFn({
         data: {
-          name: form.name,
-          email: form.email,
+          name: form.name.trim(),
+          email: form.email.trim(),
           company: form.company,
-          service: form.service || (quoteItems.length ? "Product quote" : "General enquiry"),
-          starting_point: form.scope,
-          details: [form.brief, quoteMessage].filter(Boolean).join("\n\n"),
+          service: quoteMode ? "Product quote" : form.service || "General enquiry",
+          starting_point: quoteMode ? "Production only — artwork is ready" : form.scope,
+          details,
         },
       });
-      if (!result.ok) {
-        toast.error("Your message could not be saved", {
-          description: "WhatsApp will still open with your request.",
-        });
-      }
-      const number = (settings?.contacts.whatsapp ?? "254700390157").replace(/\D/g, "");
-      window.location.assign(`https://wa.me/${number}?text=${encodeURIComponent(message)}`);
-      setOpen(false);
-      setTimeout(reset, 300);
+      saved = result.ok;
     } catch {
-      toast.error("Could not open WhatsApp", { description: "Please try again." });
-    } finally {
-      setSending(false);
+      saved = false;
     }
+    if (!saved) {
+      toast.error("Your request couldn't be saved here", {
+        description: "WhatsApp will still open with everything you entered.",
+      });
+    }
+
+    // Cart quotes also land in the WhatsApp inbox, next to product orders.
+    await settleBeforeLeaving([
+      logClick({ kind: "whatsapp", label: quoteMode ? "Cart quote" : "Project brief" }),
+      ...(quoteMode
+        ? [
+            logWhatsappLead({
+              phone: form.phone.trim(),
+              name: form.name.trim(),
+              message,
+              product_title: quoteItems
+                .map((item) => item.title)
+                .join(", ")
+                .slice(0, 300),
+            }),
+          ]
+        : []),
+    ]);
+    if (quoteMode && saved) clearCart();
+    setSending(false);
+    setOpen(false);
+    setTimeout(reset, 300);
+    window.location.assign(waLink(settings?.contacts.whatsapp, message));
   };
 
   return (
@@ -119,7 +167,8 @@ export function StartProjectDialog({
       open={open}
       onOpenChange={(o) => {
         setOpen(o);
-        if (!o) setTimeout(reset, 300);
+        if (o) setStep(firstStep);
+        else setTimeout(reset, 300);
       }}
     >
       <DialogTrigger asChild>
@@ -134,22 +183,28 @@ export function StartProjectDialog({
             <div className="flex-1">
               <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
                 <Sparkles className="h-3 w-3" />
-                {step === 0 ? "Step 1 of 2" : "Step 2 of 2"}
+                {quoteMode ? "Your quote" : step === 0 ? "Step 1 of 2" : "Step 2 of 2"}
               </div>
               <DialogTitle className="text-3xl font-bold tracking-tight">
-                {step === 0 ? "Tell us about your project" : "Get in touch"}
+                {quoteMode
+                  ? "Request your quote"
+                  : step === 0
+                    ? "Tell us about your project"
+                    : "Get in touch"}
               </DialogTitle>
               <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {step === 0
-                  ? "Help us understand what you're looking for. We'll respond within 2 hours."
-                  : "Just a couple more details and we'll send your request directly to WhatsApp."}
+                {quoteMode
+                  ? "Add your details and we'll send your shortlist straight to WhatsApp."
+                  : step === 0
+                    ? "Help us understand what you're looking for. We'll respond within 2 hours."
+                    : "Just a couple more details and we'll send your request directly to WhatsApp."}
               </DialogDescription>
             </div>
           </div>
         </div>
 
         {/* Progress Indicator */}
-        <div className="border-b border-border/50 px-8 py-4">
+        <div className={`border-b border-border/50 px-8 py-4 ${quoteMode ? "hidden" : ""}`}>
           <div className="flex items-center gap-3">
             {steps.map((s, i) => (
               <div key={s} className="flex flex-1 items-center gap-3">
@@ -203,6 +258,36 @@ export function StartProjectDialog({
 
           {step === 1 && (
             <>
+              {quoteMode ? (
+                <div className="rounded-xl border border-border bg-muted/30 p-4">
+                  <ul className="max-h-48 space-y-2 overflow-y-auto">
+                    {quoteItems.map((item) => (
+                      <li
+                        key={item.lineId ?? item.id}
+                        className="flex items-start justify-between gap-3 text-sm"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">
+                            {item.quantity ?? 1} × {item.title}
+                          </span>
+                          {item.size || item.color ? (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {[item.size, item.color].filter(Boolean).join(" · ")}
+                            </span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {formatKES(item.from * (item.quantity ?? 1))}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-3 flex justify-between border-t border-border pt-3 text-sm font-semibold">
+                    <span>Starting estimate</span>
+                    <span className="tabular-nums">{formatKES(cartEstimate(quoteItems))}</span>
+                  </div>
+                </div>
+              ) : null}
               <div className="grid gap-5 sm:grid-cols-2">
                 <Field label="Full name" required>
                   <Input
@@ -225,17 +310,40 @@ export function StartProjectDialog({
                   />
                 </Field>
               </div>
-              <Field label="Email address" required>
-                <Input
-                  name="email"
-                  autoComplete="email"
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => set("email", e.target.value)}
-                  placeholder="your@email.com"
-                  className="rounded-lg"
-                />
-              </Field>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Field label="Email address" required>
+                  <Input
+                    name="email"
+                    autoComplete="email"
+                    type="email"
+                    inputMode="email"
+                    value={form.email}
+                    onChange={(e) => set("email", e.target.value)}
+                    onBlur={() => setEmailTouched(true)}
+                    aria-invalid={emailTouched && !emailValid}
+                    aria-describedby={emailTouched && !emailValid ? "lead-email-error" : undefined}
+                    placeholder="your@email.com"
+                    className="rounded-lg"
+                  />
+                  {emailTouched && !emailValid ? (
+                    <p id="lead-email-error" className="text-xs font-medium text-destructive">
+                      Enter an email like name@company.co.ke
+                    </p>
+                  ) : null}
+                </Field>
+                <Field label="Phone / WhatsApp">
+                  <Input
+                    name="phone"
+                    autoComplete="tel"
+                    type="tel"
+                    inputMode="tel"
+                    value={form.phone}
+                    onChange={(e) => set("phone", e.target.value.slice(0, 30))}
+                    placeholder="0712 345 678 (optional)"
+                    className="rounded-lg"
+                  />
+                </Field>
+              </div>
               <Field label="Additional details">
                 <Textarea
                   rows={4}
@@ -254,8 +362,8 @@ export function StartProjectDialog({
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => setStep((s) => Math.max(0, s - 1))}
-              disabled={step === 0}
+              onClick={() => setStep((s) => Math.max(firstStep, s - 1))}
+              disabled={step === firstStep}
               className="label-mono inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
             >
               <ArrowLeft className="h-4 w-4" />

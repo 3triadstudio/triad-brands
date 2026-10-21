@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { X } from "lucide-react";
+import type { CSSProperties, ReactNode } from "react";
+import { ArrowDownRight, ArrowUpRight, Minus, X } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 export function AdminPage({
@@ -10,22 +10,20 @@ export function AdminPage({
   children,
 }: {
   eyebrow: string;
-  title: string;
+  title: ReactNode;
   description: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full min-w-0 max-w-[1440px] space-y-6 overflow-hidden pb-10 text-[#172033]">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
+    <div className="mx-auto grid w-full min-w-0 max-w-[1200px] grid-cols-[minmax(0,1fr)] gap-6 text-adm-ink">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#6B7280]">
-            {eyebrow}
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-[#111827] md:text-4xl">
+          <p className="adm-label text-adm-ink-3">{eyebrow}</p>
+          <h1 className="mt-2 break-words text-[24px] leading-[1.15] tracking-[-0.03em] md:text-[26px]">
             {title}
           </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#6B7280]">{description}</p>
+          <p className="mt-1.5 max-w-[60ch] text-[14px] text-adm-ink-2">{description}</p>
         </div>
         {action ? (
           <div className="flex max-w-full flex-wrap items-center gap-2">{action}</div>
@@ -39,7 +37,7 @@ export function AdminPage({
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <section
-      className={`min-w-0 rounded-2xl border border-[#E5E7EB] bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04)] ${className}`}
+      className={`adm-shadow-sm min-w-0 rounded-xl border border-adm-line bg-adm-card ${className}`}
     >
       {children}
     </section>
@@ -58,16 +56,16 @@ export function PanelHeading({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-[#F3F4F6] px-5 py-4 sm:flex-row sm:items-start sm:justify-between md:px-6">
+    <div className="flex flex-col gap-3 border-b border-adm-line px-5 py-4 sm:flex-row sm:items-center sm:justify-between md:px-6">
       <div className="flex min-w-0 items-start gap-3">
         {Icon ? (
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#F3F4F6] text-[#4B5563]">
-            <Icon className="h-4 w-4" />
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-adm-sub text-adm-ink-2">
+            <Icon className="h-4 w-4" strokeWidth={1.75} />
           </span>
         ) : null}
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-[#111827]">{title}</h2>
-          {detail ? <p className="mt-0.5 text-xs text-[#6B7280]">{detail}</p> : null}
+          <h2 className="break-words text-[15px] leading-tight tracking-[-0.01em]">{title}</h2>
+          {detail ? <p className="mt-1 break-words text-[13px] text-adm-ink-2">{detail}</p> : null}
         </div>
       </div>
       {action ? (
@@ -80,11 +78,11 @@ export function PanelHeading({
 }
 
 const metricTones = {
-  ink: "bg-[#F3F4F6] text-[#111827]",
-  red: "bg-[#FEEDEC] text-[#ED1D2B]",
-  green: "bg-[#DCFCE7] text-[#166534]",
-  amber: "bg-[#FEF3C7] text-[#92400E]",
-  blue: "bg-[#DBEAFE] text-[#1E40AF]",
+  ink: "text-adm-ink-2",
+  red: "text-adm-brand",
+  green: "text-adm-green",
+  amber: "text-adm-amber",
+  blue: "text-adm-info",
 } as const;
 
 export function MetricCard({
@@ -94,6 +92,7 @@ export function MetricCard({
   icon: Icon,
   tone = "ink",
   delta,
+  index = 0,
 }: {
   label: string;
   value: string | number;
@@ -101,64 +100,73 @@ export function MetricCard({
   icon: LucideIcon;
   tone?: keyof typeof metricTones;
   delta?: { direction: "up" | "down" | "flat"; label: string } | undefined;
+  index?: number;
 }) {
+  const DeltaIcon =
+    delta?.direction === "up" ? ArrowUpRight : delta?.direction === "down" ? ArrowDownRight : Minus;
   return (
-    <article className="flex items-center gap-3 rounded-2xl border border-[#E5E7EB] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-      <span
-        className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${metricTones[tone]}`}
-      >
-        <Icon className="h-5 w-5" />
+    <article
+      className="adm-rise adm-shadow-sm grid min-w-0 content-start gap-1.5 rounded-xl border border-adm-line bg-adm-card px-[18px] py-4"
+      style={{ "--i": index } as CSSProperties}
+    >
+      <span className="flex items-center gap-2 text-[13px] font-medium text-adm-ink-2">
+        <Icon className={`h-4 w-4 shrink-0 ${metricTones[tone]}`} strokeWidth={1.75} />
+        <span className="truncate">{label}</span>
       </span>
-      <div className="min-w-0">
-        <p className="truncate text-xs text-[#6B7280]">{label}</p>
-        <div className="mt-0.5 flex items-baseline gap-1.5">
-          <p className="text-lg font-semibold tabular-nums tracking-[-0.02em] text-[#111827]">
-            {value}
-          </p>
-          {delta ? (
-            <span
-              className={`inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold tabular-nums ${
-                delta.direction === "up"
-                  ? "text-[#166534]"
-                  : delta.direction === "down"
-                    ? "text-[#991B1B]"
-                    : "text-[#6B7280]"
-              }`}
-            >
-              {delta.direction === "up" ? "▲" : delta.direction === "down" ? "▼" : "▬"}
-              {delta.label}
-            </span>
-          ) : null}
-        </div>
-        <p className="truncate text-[11px] text-[#9CA3AF]">{detail}</p>
-      </div>
+      <b className="truncate text-[20px] font-semibold leading-tight tracking-[-0.02em] tabular-nums md:text-[24px]">
+        {value}
+      </b>
+      <span className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-adm-ink-2">
+        {delta ? (
+          <span
+            className={`inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums ${
+              delta.direction === "up"
+                ? "text-adm-green"
+                : delta.direction === "down"
+                  ? "text-adm-coral"
+                  : "text-adm-ink-2"
+            }`}
+          >
+            <DeltaIcon className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+            {delta.label}
+          </span>
+        ) : null}
+        <span className="truncate">{delta ? `· ${detail}` : detail}</span>
+      </span>
     </article>
   );
 }
 
-export function StatusPill({ status }: { status: string }) {
-  const normalized = status.toLowerCase();
-  const tone =
+function statusTone(normalized: string) {
+  if (
     normalized.includes("won") ||
     normalized.includes("fulfilled") ||
     normalized.includes("active") ||
     normalized.includes("published")
-      ? "bg-[#DCFCE7] text-[#166534]"
-      : normalized.includes("new") ||
-          normalized.includes("pending") ||
-          normalized.includes("review")
-        ? "bg-[#FEF3C7] text-[#92400E]"
-        : normalized.includes("archived") ||
-            normalized.includes("inactive") ||
-            normalized.includes("draft")
-          ? "bg-[#F3F4F6] text-[#4B5563]"
-          : "bg-[#FEE2E2] text-[#991B1B]";
+  )
+    return "border-adm-line text-adm-ink-2 before:bg-adm-green";
+  if (normalized.includes("new"))
+    return "border-adm-brand/35 text-adm-brand-ink before:bg-adm-brand";
+  if (normalized.includes("pending") || normalized.includes("review"))
+    return "border-adm-line text-adm-ink-2 before:bg-adm-amber";
+  if (normalized.includes("quoted") || normalized.includes("proof") || normalized.includes("track"))
+    return "border-adm-line text-adm-ink-2 before:bg-adm-info";
+  if (
+    normalized.includes("archived") ||
+    normalized.includes("inactive") ||
+    normalized.includes("draft")
+  )
+    return "border-adm-line text-adm-ink-2 before:bg-adm-ink-3";
+  return "border-adm-coral/35 text-adm-coral before:bg-adm-coral";
+}
+
+export function StatusPill({ status }: { status: string }) {
+  const label = status.replaceAll("_", " ");
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] ${tone}`}
+      className={`inline-flex h-[22px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border bg-transparent px-2 text-[12px] font-medium before:h-1.5 before:w-1.5 before:rounded-full before:content-[''] ${statusTone(status.toLowerCase())}`}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {status.replaceAll("_", " ")}
+      {label.charAt(0).toUpperCase() + label.slice(1)}
     </span>
   );
 }
@@ -179,52 +187,54 @@ export function Toggle({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-6 w-11 shrink-0 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ED1D2B] focus-visible:ring-offset-2 ${checked ? "bg-[#ED1D2B]" : "bg-[#E5E7EB]"}`}
+      className={`relative h-5 w-[34px] shrink-0 rounded-full transition-colors ${checked ? "bg-adm-accent" : "bg-adm-line"}`}
     >
       <span
-        className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-transform ${checked ? "translate-x-6" : "translate-x-1"}`}
+        className={`absolute left-0 top-0.5 h-4 w-4 rounded-full shadow-sm transition-[translate] ${checked ? "translate-x-[16px] bg-adm-on-accent" : "translate-x-0.5 bg-white"}`}
       />
     </button>
   );
 }
 
 export const inputClass =
-  "min-w-0 w-full rounded-xl border border-[#E5E7EB] bg-white px-3.5 py-2.5 text-sm text-[#111827] outline-none transition-colors placeholder:text-[#9CA3AF] focus-visible:border-[#ED1D2B] focus-visible:ring-2 focus-visible:ring-[#ED1D2B]/15";
+  "adm-shadow-sm min-h-9 min-w-0 w-full rounded-lg border border-adm-line bg-transparent px-3 py-2 text-[13.5px] text-adm-ink outline-none transition-[border-color,box-shadow] placeholder:text-adm-ink-3 focus-visible:border-adm-ink-3 focus-visible:outline-none focus-visible:[box-shadow:0_0_0_3px_var(--adm-ring)] [&>option]:bg-adm-card";
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <label className="block">
-      <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6B7280]">
-        {label}
-      </span>
-      <div className="mt-1.5">{children}</div>
+    <label className="grid content-start gap-2">
+      <span className="text-[13.5px] font-medium leading-none text-adm-ink">{label}</span>
+      <div>{children}</div>
     </label>
   );
 }
 
 export function EmptyState({ title, detail }: { title: string; detail: string }) {
   return (
-    <div className="grid min-h-40 place-items-center px-6 py-10 text-center">
-      <div>
-        <p className="text-sm font-semibold text-[#111827]">{title}</p>
-        <p className="mt-1.5 text-xs text-[#6B7280]">{detail}</p>
-      </div>
+    <div className="grid place-items-center gap-1.5 px-5 py-10 text-center">
+      <p className="text-[14px] font-medium text-adm-ink">{title}</p>
+      <p className="max-w-sm text-[13px] text-adm-ink-2">{detail}</p>
     </div>
   );
 }
 
 export function AdminLoading({ label = "Loading" }: { label?: string }) {
   return (
-    <div
-      className="flex min-h-40 items-center justify-center gap-3 px-6 py-10 text-sm text-[#6B7280]"
-      role="status"
-      aria-live="polite"
-    >
-      <span
-        className="h-4 w-4 animate-spin rounded-full border-2 border-[#E5E7EB] border-t-[#ED1D2B]"
-        aria-hidden="true"
-      />
-      {label}…
+    <div className="grid" role="status" aria-live="polite">
+      <span className="sr-only">{label}…</span>
+      {[0.62, 0.48, 0.7, 0.4].map((width, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-3 border-b border-adm-line px-5 py-3.5 last:border-b-0 md:px-6"
+          aria-hidden="true"
+        >
+          <span className="adm-skel h-9 w-9 shrink-0 rounded-lg" />
+          <span className="grid flex-1 gap-1.5">
+            <span className="adm-skel h-3" style={{ width: `${width * 100}%` }} />
+            <span className="adm-skel h-2.5" style={{ width: `${width * 60}%` }} />
+          </span>
+          <span className="adm-skel h-[22px] w-16" />
+        </div>
+      ))}
     </div>
   );
 }
@@ -239,24 +249,28 @@ export function AdminError({
   onRetry?: () => void;
 }) {
   return (
-    <div
-      className="flex min-h-40 flex-col items-center justify-center px-6 py-10 text-center"
-      role="alert"
-    >
-      <p className="text-sm font-semibold text-[#991B1B]">{title}</p>
-      <p className="mt-1.5 max-w-md text-xs leading-5 text-[#6B7280]">{detail}</p>
+    <div className="grid place-items-center gap-1.5 px-6 py-10 text-center" role="alert">
+      <p className="text-[14px] font-semibold text-adm-coral">{title}</p>
+      <p className="max-w-md text-[13px] leading-5 text-adm-ink-2">{detail}</p>
       {onRetry ? (
-        <button
-          type="button"
-          onClick={onRetry}
-          className="mt-4 min-h-10 rounded-xl border border-[#E5E7EB] bg-white px-4 py-2 text-xs font-semibold text-[#111827] transition-colors hover:bg-[#F9FAFB] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ED1D2B]"
-        >
+        <button type="button" onClick={onRetry} className={`${buttonClass.outline} mt-3`}>
           Try again
         </button>
       ) : null}
     </div>
   );
 }
+
+const buttonBase =
+  "adm-shadow-sm inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-lg border px-4 text-[13.5px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-50";
+
+/** Shared button looks: ink-filled primary, outline default, quiet ghost, coral danger. */
+export const buttonClass = {
+  primary: `${buttonBase} border-adm-accent bg-adm-accent text-adm-on-accent hover:border-adm-accent-hover hover:bg-adm-accent-hover`,
+  outline: `${buttonBase} border-adm-line bg-adm-inset text-adm-ink hover:bg-adm-sub`,
+  ghost: `${buttonBase} border-transparent bg-transparent text-adm-ink-2 shadow-none hover:bg-adm-sub hover:text-adm-ink`,
+  danger: `${buttonBase} border-adm-line bg-adm-inset text-adm-coral hover:border-adm-coral/30 hover:bg-adm-coral-soft`,
+};
 
 export function Modal({
   title,
@@ -270,30 +284,35 @@ export function Modal({
   onClose: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-[70] overflow-y-auto overscroll-contain bg-[#111827]/50 p-3 backdrop-blur-sm sm:grid sm:place-items-center sm:p-4">
+    <div
+      className="adm-scrim fixed inset-0 z-[70] flex items-end justify-center overflow-y-auto overscroll-contain sm:items-center sm:p-4"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onClose();
+      }}
+    >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-modal-title"
-        className="mx-auto max-h-[calc(100svh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-[#E5E7EB] bg-white shadow-2xl sm:max-h-[90vh]"
+        className="adm-pop adm-shadow-lg flex max-h-[92svh] w-full flex-col overflow-hidden rounded-t-xl border border-adm-line bg-adm-card sm:max-h-[90vh] sm:max-w-[600px] sm:rounded-xl"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#F3F4F6] p-5 md:p-6">
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-adm-line py-4 pl-6 pr-4">
           <div className="min-w-0">
-            <h2 id="admin-modal-title" className="text-lg font-semibold text-[#111827]">
+            <h2 id="admin-modal-title" className="break-words text-[17px] leading-tight">
               {title}
             </h2>
-            <p className="mt-1 text-sm text-[#6B7280]">{subtitle}</p>
+            <p className="mt-1 break-words text-[13px] text-adm-ink-2">{subtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="grid min-h-10 min-w-10 shrink-0 place-items-center rounded-xl p-2 text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ED1D2B]"
-            aria-label="Close modal"
+            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-adm-ink-2 transition-colors hover:bg-adm-sub hover:text-adm-ink"
+            aria-label="Close"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" strokeWidth={1.75} />
           </button>
         </div>
-        {children}
+        <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
   );
@@ -311,32 +330,25 @@ export function ModalFooter({
   saving?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F3F4F6] p-5 md:p-6">
+    <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-2 border-t border-adm-line bg-adm-card px-6 py-4">
       {onDelete ? (
-        <button
-          type="button"
-          onClick={onDelete}
-          className="min-h-10 rounded-xl border border-[#FECACA] px-4 text-xs font-semibold text-[#991B1B] transition-colors hover:bg-[#FEF2F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ED1D2B]"
-        >
+        <button type="button" onClick={onDelete} className={buttonClass.danger}>
           Delete
         </button>
       ) : (
         <span />
       )}
       <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="min-h-10 rounded-xl border border-[#E5E7EB] px-4 text-xs font-semibold text-[#111827] transition-colors hover:bg-[#F9FAFB]"
-        >
+        <button type="button" onClick={onCancel} className={buttonClass.outline}>
           Cancel
         </button>
-        <button
-          type="button"
-          onClick={onSave}
-          disabled={saving}
-          className="min-h-10 rounded-xl bg-[#111827] px-5 text-xs font-semibold text-white transition-colors hover:bg-[#1F2937] disabled:opacity-60"
-        >
+        <button type="button" onClick={onSave} disabled={saving} className={buttonClass.primary}>
+          {saving ? (
+            <span
+              className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
+              aria-hidden="true"
+            />
+          ) : null}
           {saving ? "Saving…" : "Save"}
         </button>
       </div>

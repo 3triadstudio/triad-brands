@@ -4,7 +4,6 @@ import { LazyBuilderCanvas } from "@/components/builder/LazyBuilderCanvas";
 import { isBuilderDocument } from "@/lib/builder/types";
 import { ArrowUpRight, Menu, X } from "lucide-react";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
-import { useCart } from "@/lib/cart";
 import { usePublishedPage, useSiteSettings } from "@/lib/storefront";
 import { Cart } from "@/components/Cart";
 import { optimizeImageUrl } from "@/lib/utils";
@@ -22,7 +21,6 @@ export function SiteHeader() {
   const { data: region } = usePublishedPage("header");
   const [mobileOpen, setMobileOpen] = useState(false);
   const { data: settings } = useSiteSettings();
-  const cartItems = useCart();
   const links: Array<{ label: string; href: string; target: "_self" | "_blank" }> = (
     (settings?.navigation?.length ? settings.navigation : nav) as Array<{
       label: string;
@@ -49,8 +47,43 @@ export function SiteHeader() {
     };
   }, [mobileOpen]);
 
-  // A published header region replaces the built-in markup entirely, so every
-  // link, label and logo inside it is editable from the builder.
+  // The desktop nav appears at md, so the menu button must cover everything
+  // below it (it used to stop at sm, leaving tablets with no navigation).
+  const menuToggle = (
+    <button
+      type="button"
+      onClick={() => setMobileOpen((open) => !open)}
+      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border p-2 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+      aria-label="Toggle navigation"
+      aria-expanded={mobileOpen}
+      aria-controls="mobile-navigation"
+    >
+      {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+    </button>
+  );
+  const mobileNav = mobileOpen ? (
+    <nav id="mobile-navigation" className="mt-4 grid gap-1 border-t border-border pt-3 md:hidden">
+      {links.map((link, index) => (
+        <Link
+          key={`${link.label}-${link.href}`}
+          to={link.href as "/"}
+          target={link.target}
+          onClick={() => setMobileOpen(false)}
+          className="flex items-center justify-between rounded-xl px-3 py-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <span data-cms-field={`nav.${index}.label`}>{link.label}</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      ))}
+    </nav>
+  ) : null;
+
+  // A published header region replaces the built-in markup, so every link,
+  // label and logo inside it is editable from the builder. The cart isn't a
+  // builder widget, so it stays pinned beside the region — without it,
+  // shoppers could add items but never open their shortlist. It's always
+  // shown (with an empty state) so the header doesn't shift once items load.
+  // The region's own nav hides on phones, so the menu button comes along too.
   if (isBuilderDocument(region)) {
     return (
       <header
@@ -58,7 +91,18 @@ export function SiteHeader() {
         data-cms-block="global-header"
       >
         <div className="mx-auto max-w-[1400px] rounded-[1.35rem] border border-border bg-background/90 px-4 py-1 shadow-[0_12px_40px_color-mix(in_oklab,var(--foreground)_6%,transparent)] backdrop-blur-xl md:px-5">
-          <LazyBuilderCanvas root={region.root} />
+          <div className="flex items-center gap-2">
+            {/* Below md the menu button carries the links, so the region's own
+                inline nav is hidden there instead of wrapping over the logo. */}
+            <div className="min-w-0 flex-1 max-md:[&_[data-builder-type=nav]]:hidden">
+              <LazyBuilderCanvas root={region.root} />
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Cart />
+              {menuToggle}
+            </div>
+          </div>
+          {mobileNav ? <div className="pb-3">{mobileNav}</div> : null}
         </div>
       </header>
     );
@@ -102,45 +146,18 @@ export function SiteHeader() {
             </nav>
 
             <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
-              {cartItems.length > 0 ? <Cart /> : null}
+              <Cart />
               <StartProjectDialog className="label-mono group hidden items-center gap-2 rounded-full bg-accent px-4 py-3 text-accent-foreground transition-colors hover:bg-primary sm:inline-flex md:px-5">
                 <>
                   <span>Request Quote</span>
                   <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </>
               </StartProjectDialog>
-              <button
-                type="button"
-                onClick={() => setMobileOpen((open) => !open)}
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border p-2 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:hidden"
-                aria-label="Toggle navigation"
-                aria-expanded={mobileOpen}
-                aria-controls="mobile-navigation"
-              >
-                {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-              </button>
+              {menuToggle}
             </div>
           </div>
         </div>
-        {mobileOpen ? (
-          <nav
-            id="mobile-navigation"
-            className="mt-4 grid gap-1 border-t border-border pt-3 md:hidden"
-          >
-            {links.map((link) => (
-              <Link
-                key={`${link.label}-${link.href}`}
-                to={link.href as "/"}
-                target={link.target}
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-between rounded-xl px-3 py-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
-                <span data-cms-field={`nav.${links.indexOf(link)}.label`}>{link.label}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
-              </Link>
-            ))}
-          </nav>
-        ) : null}
+        {mobileNav}
       </div>
     </header>
   );

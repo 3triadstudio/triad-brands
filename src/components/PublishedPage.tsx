@@ -1,26 +1,18 @@
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
-import { formatKES } from "@/lib/catalog-data";
 import { SITE_URL } from "@/lib/seo";
 import { LazyBuilderCanvas } from "@/components/builder/LazyBuilderCanvas";
 import { isBuilderDocument, type BuilderDocument } from "@/lib/builder/types";
-import { useProducts, useProjects, useServices } from "@/lib/storefront";
-import { optimizeImageUrl } from "@/lib/utils";
+import { useProjects, useServices } from "@/lib/storefront";
+import { ShopCatalog } from "@/components/shop/ShopCatalog";
 import type { PageBlock, PageDocument } from "@/lib/page-editor";
 import { CategoryGrid } from "@/components/landing/CategoryGrid";
 import { FeaturedSolutions } from "@/components/landing/FeaturedSolutions";
 import { HeroCarousel } from "@/components/landing/HeroCarousel";
 import { PromoBanner } from "@/components/landing/PromoBanner";
 import { ValuePropsRow } from "@/components/landing/ValuePropsRow";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 function baseDesign(design: PageBlock["design"]) {
   return Object.fromEntries(Object.entries(design).filter(([key]) => !key.includes(".")));
@@ -117,93 +109,14 @@ function RichText({ block, isLead = true }: { block: PageBlock; isLead?: boolean
 }
 
 function Products({ block }: { block: PageBlock }) {
-  const { data, isError } = useProducts();
-  const products = data ?? [];
-  const [selectedProduct, setSelectedProduct] = useState<(typeof products)[number] | null>(null);
+  // Builder-published pages get the same working catalog as /shop: search,
+  // filters, sort, quick view and add to cart.
   return (
-    <section
-      className="mx-auto max-w-[1400px] px-6 pb-24 md:px-12 md:pb-32"
-      data-cms-block={block.id}
+    <ShopCatalog
+      heading={block.content["heading"] ?? "Browse the catalog"}
+      blockId={block.id}
       style={baseDesign(block.design)}
-    >
-      <h2 className="display mb-10 text-[clamp(2rem,5vw,4rem)]" data-cms-field="heading">
-        {block.content["heading"] ?? "Browse the catalog"}
-        <span className="text-accent">.</span>
-      </h2>
-      {isError ? (
-        <p className="text-sm text-muted-foreground">
-          The catalog could not be loaded. Please try again.
-        </p>
-      ) : null}
-      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {products.map((product) => (
-          <Link
-            key={product.id}
-            to="/product/$id"
-            params={{ id: product.id }}
-            className="group overflow-hidden rounded-[var(--radius)] border border-border bg-card"
-          >
-            <div className="bg-muted">
-              {(product.images?.[0] ?? product.image_url) ? (
-                <img
-                  src={optimizeImageUrl(product.images?.[0] ?? product.image_url ?? "", 640)}
-                  alt={product.title}
-                  width={640}
-                  height={384}
-                  loading="lazy"
-                  className="h-72 w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
-                />
-              ) : (
-                <div className="h-72" />
-              )}
-            </div>
-            <div className="p-6">
-              <p className="label-mono text-accent">{product.category}</p>
-              <h3 className="mt-3 text-xl font-medium">{product.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {product.subtitle || product.description}
-              </p>
-              <p className="mt-6 font-semibold">From {formatKES(product.price_from)}</p>
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setSelectedProduct(product);
-                }}
-                className="label-mono mt-5 inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-accent"
-              >
-                Quick view <ArrowUpRight className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          </Link>
-        ))}
-      </div>
-      {selectedProduct ? (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setSelectedProduct(null);
-          }}
-        >
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{selectedProduct.title}</DialogTitle>
-              <DialogDescription>
-                {selectedProduct.subtitle || selectedProduct.description}
-              </DialogDescription>
-            </DialogHeader>
-            <p className="text-sm text-muted-foreground">
-              Product details: from {formatKES(selectedProduct.price_from)}. Request a quote for
-              quantities, availability, and delivery.
-            </p>
-            <StartProjectDialog className="inline-flex w-fit rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground">
-              Request a quote
-            </StartProjectDialog>
-          </DialogContent>
-        </Dialog>
-      ) : null}
-    </section>
+    />
   );
 }
 

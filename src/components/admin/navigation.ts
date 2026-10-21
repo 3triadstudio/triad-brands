@@ -31,9 +31,12 @@ export type AdminNavModule = {
 
 export const adminNavGroups: { label: string; modules: AdminNavModule[] }[] = [
   {
-    label: "Main menu",
+    label: "",
+    modules: [{ label: "Overview", to: "/admin", icon: LayoutDashboard, exact: true }],
+  },
+  {
+    label: "Storefront",
     modules: [
-      { label: "Overview", to: "/admin", icon: LayoutDashboard, exact: true },
       { label: "Page builder", to: "/admin/builder", icon: LayoutTemplate },
       { label: "Catalog", to: "/admin/catalog", icon: Package },
       { label: "Hero carousel", to: "/admin/hero", icon: Image },
@@ -48,7 +51,7 @@ export const adminNavGroups: { label: string; modules: AdminNavModule[] }[] = [
     ],
   },
   {
-    label: "Operations",
+    label: "Sales",
     modules: [{ label: "Leads", to: "/admin/leads", icon: MessageSquare }],
   },
   {
@@ -61,3 +64,11 @@ export const adminNavGroups: { label: string; modules: AdminNavModule[] }[] = [
 ];
 
 export const adminModules: AdminNavModule[] = adminNavGroups.flatMap((group) => group.modules);
+
+/** The four destinations on the phone tab bar; "More" opens the full sheet. */
+export const adminMobileTabs: AdminNavModule[] = [
+  { label: "Overview", to: "/admin", icon: LayoutDashboard, exact: true },
+  { label: "Leads", to: "/admin/leads", icon: MessageSquare },
+  { label: "Catalog", to: "/admin/catalog", icon: Package },
+  { label: "Builder", to: "/admin/builder", icon: LayoutTemplate },
+];

@@ -95,7 +95,13 @@ export function BuilderCanvas({
       if (box) setPaneWidth(box.width);
     });
     observer.observe(pane);
-    setPaneWidth(pane.clientWidth);
+    // Match ResizeObserver's contentRect, which excludes the pane's padding.
+    const paneStyle = window.getComputedStyle(pane);
+    setPaneWidth(
+      pane.clientWidth -
+        parseFloat(paneStyle.paddingLeft || "0") -
+        parseFloat(paneStyle.paddingRight || "0"),
+    );
     return () => observer.disconnect();
   }, []);
 
@@ -111,8 +117,8 @@ export function BuilderCanvas({
     return () => observer.disconnect();
   }, [root, breakpoint]);
 
-  // Available width inside the pane's padding (24px each side).
-  const available = Math.max(paneWidth - 48, 0);
+  // paneWidth is the content box (already inside the pane's padding).
+  const available = Math.max(paneWidth, 0);
   const fitScale = available > 0 ? Math.min(1, available / designWidth) : 1;
   const scale = fitToPane ? fitScale : zoom;
   const scaledWidth = designWidth * scale;
@@ -190,23 +196,25 @@ export function BuilderCanvas({
           )}
         >
           {selected ? (
-            <div className="absolute -top-7 left-0 z-20 flex items-center gap-1 rounded-md bg-accent px-1.5 py-1 text-[0.65rem] font-medium text-accent-foreground">
+            <div className="absolute -top-7 left-0 z-20 flex max-w-full items-center gap-1 whitespace-nowrap rounded-md bg-accent px-1.5 py-1 text-[0.65rem] font-medium text-accent-foreground">
               <span
                 draggable
                 onDragStart={(event) => {
                   event.dataTransfer.setData("application/x-builder-move", element.id);
                   event.dataTransfer.effectAllowed = "move";
                 }}
-                className="cursor-grab active:cursor-grabbing"
+                className="shrink-0 cursor-grab active:cursor-grabbing"
                 title="Drag to move"
               >
                 <GripVertical className="h-3 w-3" />
               </span>
-              {widgetLabel(element)}
-              {hiddenHere ? <span className="opacity-70">· hidden</span> : null}
-              {inlineEditableProp(element.type) && editingId !== element.id ? (
-                <span className="opacity-70">· double-click to edit</span>
-              ) : null}
+              <span className="min-w-0 truncate">
+                {widgetLabel(element)}
+                {hiddenHere ? <span className="opacity-70"> · hidden</span> : null}
+                {inlineEditableProp(element.type) && editingId !== element.id ? (
+                  <span className="opacity-70"> · double-click to edit</span>
+                ) : null}
+              </span>
               <button
                 type="button"
                 onClick={(event) => {
@@ -214,7 +222,8 @@ export function BuilderCanvas({
                   onDuplicate(element.id);
                 }}
                 title="Duplicate"
-                className="ml-1 opacity-80 hover:opacity-100"
+                aria-label="Duplicate"
+                className="ml-1 shrink-0 opacity-80 hover:opacity-100"
               >
                 <Copy className="h-3 w-3" />
               </button>
@@ -225,7 +234,8 @@ export function BuilderCanvas({
                   onDelete(element.id);
                 }}
                 title="Delete"
-                className="opacity-80 hover:opacity-100"
+                aria-label="Delete"
+                className="shrink-0 opacity-80 hover:opacity-100"
               >
                 <Trash2 className="h-3 w-3" />
               </button>
@@ -294,7 +304,7 @@ export function BuilderCanvas({
     <div className="relative flex min-w-0 flex-1 flex-col bg-muted/40">
       <div
         ref={paneRef}
-        className="min-h-0 flex-1 overflow-auto p-6"
+        className="min-h-0 flex-1 overflow-auto p-3 md:p-6"
         onClick={() => onSelect(null)}
         role="presentation"
       >
@@ -306,7 +316,7 @@ export function BuilderCanvas({
         >
           <div
             ref={contentRef}
-            className="bg-background shadow-sm"
+            className="builder-site bg-background shadow-sm [container-type:inline-size]"
             style={{
               width: `${designWidth}px`,
               transform: `scale(${scale})`,

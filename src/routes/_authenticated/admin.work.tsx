@@ -140,7 +140,7 @@ function WorkAdmin() {
         <button
           type="button"
           onClick={() => setDraft({ ...blank })}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#111827] px-4 text-xs font-semibold text-white hover:bg-[#1F2937]"
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-adm-accent px-4 text-xs font-semibold text-adm-on-accent hover:bg-adm-accent-hover"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" /> New project
         </button>
@@ -170,13 +170,13 @@ function WorkAdmin() {
             rows.map((r) => (
               <article
                 key={r.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-5"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-adm-line bg-adm-card p-5"
               >
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#111827]">
+                <div className="min-w-0 flex-1 basis-56">
+                  <p className="truncate text-sm font-semibold text-adm-ink">
                     {r.title || "Untitled project"}
                   </p>
-                  <p className="mt-1 text-xs text-[#6B7280]">
+                  <p className="mt-1 truncate text-xs text-adm-ink-2">
                     {r.category} · {r.year || "No year"} · {r.client || "No client"}
                   </p>
                   <div className="mt-2">
@@ -187,14 +187,14 @@ function WorkAdmin() {
                   <button
                     type="button"
                     onClick={() => setDraft({ ...r })}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#E5E7EB] px-3 text-xs font-semibold text-[#111827] hover:border-[#ED1D2B] hover:text-[#ED1D2B]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-adm-line px-3 text-xs font-semibold text-adm-ink hover:border-adm-brand hover:text-adm-brand"
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleting(r)}
-                    className="grid min-h-10 min-w-10 place-items-center rounded-xl text-[#9CA3AF] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                    className="grid min-h-9 min-w-10 place-items-center rounded-lg text-adm-ink-3 hover:bg-adm-coral-soft hover:text-adm-coral"
                     aria-label={`Delete ${r.title}`}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -213,7 +213,7 @@ function WorkAdmin() {
           onClose={() => setDraft(null)}
         >
           <div className="space-y-4 p-5 md:p-6">
-            <label className="block cursor-pointer rounded-xl border border-dashed border-[#E5E7EB] bg-[#F9FAFB] p-4 text-center hover:border-[#ED1D2B]">
+            <label className="block cursor-pointer rounded-lg border border-dashed border-adm-line bg-adm-sub p-4 text-center hover:border-adm-brand">
               {draft.image_url ? (
                 <img
                   src={draft.image_url}
@@ -221,8 +221,8 @@ function WorkAdmin() {
                   className="mx-auto mb-2 max-h-32 rounded-lg object-cover"
                 />
               ) : null}
-              <Upload className="mx-auto h-5 w-5 text-[#9CA3AF]" aria-hidden="true" />
-              <p className="mt-1.5 text-xs font-semibold text-[#111827]">
+              <Upload className="mx-auto h-5 w-5 text-adm-ink-3" aria-hidden="true" />
+              <p className="mt-1.5 text-xs font-semibold text-adm-ink">
                 {uploading ? "Uploading…" : draft.image_url ? "Replace image" : "Upload image"}
               </p>
               <input
@@ -315,7 +315,7 @@ function WorkAdmin() {
                 }
               />
             </Field>
-            <label className="flex items-center gap-2 text-xs font-semibold text-[#6B7280]">
+            <label className="flex items-center gap-2 text-xs font-semibold text-adm-ink-2">
               <input
                 type="checkbox"
                 checked={draft.published}
@@ -347,15 +347,15 @@ function WorkAdmin() {
           onClose={() => setDeleting(null)}
         >
           <div className="p-5 md:p-6">
-            <p className="rounded-xl bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+            <p className="rounded-lg bg-adm-coral-soft px-4 py-3 text-sm text-adm-coral">
               This action cannot be undone.
             </p>
           </div>
-          <div className="flex justify-end gap-2 border-t border-[#F3F4F6] p-5 md:p-6">
+          <div className="flex justify-end gap-2 border-t border-adm-line p-5 md:p-6">
             <button
               type="button"
               onClick={() => setDeleting(null)}
-              className="min-h-10 rounded-xl border border-[#E5E7EB] px-4 text-xs font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+              className="min-h-9 rounded-lg border border-adm-line px-4 text-xs font-semibold text-adm-ink hover:bg-adm-sub"
             >
               Cancel
             </button>
@@ -365,7 +365,7 @@ function WorkAdmin() {
                 if (deleting.id) destroy.mutate(deleting.id);
                 setDeleting(null);
               }}
-              className="min-h-10 rounded-xl bg-[#991B1B] px-4 text-xs font-semibold text-white hover:bg-[#7F1D1D]"
+              className="min-h-9 rounded-lg bg-adm-coral px-4 text-xs font-semibold text-adm-page hover:opacity-90"
             >
               Confirm delete
             </button>

@@ -16,6 +16,7 @@ import {
   PanelHeading,
   inputClass,
 } from "@/components/admin/ui";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({ component: UsersAdmin });
 
@@ -67,7 +68,7 @@ function UsersAdmin() {
         <button
           type="button"
           onClick={() => setInviteOpen(true)}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#111827] px-4 text-xs font-semibold text-white hover:bg-[#1F2937]"
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-adm-accent px-4 text-xs font-semibold text-adm-on-accent hover:bg-adm-accent-hover"
         >
           <UserPlus className="h-3.5 w-3.5" aria-hidden="true" /> Add user
         </button>
@@ -109,18 +110,18 @@ function UsersAdmin() {
                 ))}
               </select>
             </Field>
-            <div className="flex justify-end gap-2 border-t border-[#F3F4F6] pt-4">
+            <div className="flex justify-end gap-2 border-t border-adm-line pt-4">
               <button
                 type="button"
                 onClick={() => setInviteOpen(false)}
-                className="min-h-10 rounded-xl border border-[#E5E7EB] px-4 text-xs font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+                className="min-h-9 rounded-lg border border-adm-line px-4 text-xs font-semibold text-adm-ink hover:bg-adm-sub"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={inviteMutation.isPending}
-                className="min-h-10 rounded-xl bg-[#111827] px-4 text-xs font-semibold text-white hover:bg-[#1F2937] disabled:opacity-60"
+                className="min-h-9 rounded-lg bg-adm-accent px-4 text-xs font-semibold text-adm-on-accent hover:bg-adm-accent-hover disabled:opacity-60"
               >
                 {inviteMutation.isPending ? "Sending…" : "Send invitation"}
               </button>
@@ -146,24 +147,24 @@ function UsersAdmin() {
               return (
                 <article
                   key={user.id}
-                  className="flex flex-col gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-4 rounded-xl border border-adm-line bg-adm-card p-4 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#DCFCE7] text-[#166534]">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-adm-green-soft text-adm-green">
                       <ShieldCheck className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-[#111827]">
+                      <p className="truncate text-sm font-medium text-adm-ink">
                         {user.email || "Pending email"}
                       </p>
-                      <p className="mt-1 text-xs text-[#9CA3AF]">
+                      <p className="mt-1 text-xs text-adm-ink-3">
                         Joined {new Date(user.createdAt).toLocaleDateString()}
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                     <select
-                      className={inputClass}
+                      className={cn(inputClass, "flex-1 sm:w-44 sm:flex-none")}
                       value={nextRole}
                       onChange={(e) =>
                         setPendingRoles((c) => ({ ...c, [user.id]: e.target.value as AppRole }))
@@ -179,7 +180,7 @@ function UsersAdmin() {
                       type="button"
                       disabled={roleMutation.isPending || nextRole === user.role}
                       onClick={() => roleMutation.mutate({ userId: user.id, role: nextRole })}
-                      className="min-h-10 rounded-xl border border-[#E5E7EB] px-3 text-xs font-semibold text-[#111827] transition-colors hover:border-[#ED1D2B] hover:text-[#ED1D2B] disabled:cursor-not-allowed disabled:opacity-40"
+                      className="min-h-9 rounded-lg border border-adm-line px-3 text-xs font-semibold text-adm-ink transition-colors hover:border-adm-brand hover:text-adm-brand disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Save role
                     </button>

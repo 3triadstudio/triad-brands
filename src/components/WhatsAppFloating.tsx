@@ -1,6 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { useState } from "react";
-import { useSiteSettings } from "@/lib/storefront";
+import { logClick, useSiteSettings, waLink } from "@/lib/storefront";
 
 export function WhatsAppFloating() {
   const { data: settings } = useSiteSettings();
@@ -8,8 +8,10 @@ export function WhatsAppFloating() {
 
   if (!settings?.contacts.whatsapp) return null;
 
-  const whatsappNumber = settings.contacts.whatsapp.replace(/\D/g, "");
-  const whatsappUrl = `https://wa.me/${whatsappNumber}?text=Hi%20Triad%20Brands%2C%20I%27d%20like%20to%20ask%20about%20branding%20and%20branded%20merchandise`;
+  const whatsappUrl = waLink(
+    settings.contacts.whatsapp,
+    "Hi Triad Brands, I'd like to ask about branding and branded merchandise",
+  );
 
   return (
     <a
@@ -18,6 +20,7 @@ export function WhatsAppFloating() {
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
       className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-40 flex min-h-12 items-center gap-3 rounded-full bg-[#25D366] px-4 py-3 text-white shadow-lg transition-[background-color,box-shadow] duration-300 hover:bg-[#20BA5A] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2"
+      onClick={() => void logClick({ kind: "whatsapp", label: "Floating chat button" })}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
     >

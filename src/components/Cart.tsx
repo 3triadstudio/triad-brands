@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Minus, Plus, ShoppingBag, X } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
@@ -8,23 +9,47 @@ import {
   removeFromCart,
   updateCartQuantity,
   clearCart,
+  reconcileCart,
 } from "@/lib/cart";
-import { formatKES } from "@/lib/catalog-data";
+import { effectivePrice, formatKES } from "@/lib/catalog-data";
+import { useProducts } from "@/lib/storefront";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
 
 export function Cart() {
   const items = useCart();
+  const hasItems = items.length > 0;
+  const { data: products } = useProducts({ enabled: hasItems });
+  const units = cartQuantity(items);
+
+  // Lines are saved in the browser, so a product can be hidden, renamed or
+  // repriced after it was added. Sync with the catalog before it's quoted.
+  useEffect(() => {
+    if (!hasItems || !products) return;
+    reconcileCart(
+      products.map((product) => ({
+        id: product.id,
+        title: product.title,
+        price: effectivePrice(product),
+        stock: product.stock_quantity,
+      })),
+    );
+  }, [hasItems, products]);
 
   return (
     <Popover>
       <PopoverTrigger
-        aria-label="Shopping cart"
+        aria-label={
+          units ? `Quote shortlist, ${units} ${units === 1 ? "item" : "items"}` : "Quote shortlist"
+        }
         className="relative grid min-h-11 min-w-11 place-items-center rounded-lg text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <ShoppingBag className="h-4.5 w-4.5" />
-        {items.length > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 grid h-4 w-4 place-items-center rounded-full bg-accent text-[0.625rem] font-medium text-accent-foreground">
-            {items.length}
+        {units > 0 && (
+          <span
+            className="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-accent px-1 text-[0.625rem] font-medium tabular-nums text-accent-foreground"
+            aria-hidden="true"
+          >
+            {units > 99 ? "99+" : units}
           </span>
         )}
       </PopoverTrigger>
@@ -32,7 +57,9 @@ export function Cart() {
         <div className="flex items-baseline justify-between gap-3">
           <p className="label-mono text-muted-foreground">Quote shortlist</p>
           {items.length ? (
-            <span className="text-xs text-muted-foreground">{cartQuantity(items)} items</span>
+            <span className="text-xs text-muted-foreground">
+              {units} {units === 1 ? "item" : "items"}
+            </span>
           ) : null}
         </div>
         {items.length === 0 ? (
@@ -41,7 +68,7 @@ export function Cart() {
           </p>
         ) : (
           <>
-            <ul className="mt-4 space-y-3">
+            <ul className="-mx-1 mt-4 max-h-[min(50vh,22rem)] space-y-3 overflow-y-auto px-1">
               {items.map((i) => (
                 <li key={getCartItemKey(i)} className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -72,7 +99,8 @@ export function Cart() {
                         type="button"
                         aria-label={`Increase ${i.title} quantity`}
                         onClick={() => updateCartQuantity(getCartItemKey(i), (i.quantity ?? 1) + 1)}
-                        className="grid h-8 w-8 place-items-center text-muted-foreground hover:bg-muted"
+                        disabled={i.max !== undefined && (i.quantity ?? 1) >= i.max}
+                        className="grid h-8 w-8 place-items-center text-muted-foreground hover:bg-muted disabled:opacity-40"
                       >
                         <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>

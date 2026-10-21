@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
   History,
+  ExternalLink,
   Library,
   Monitor,
   PanelLeft,
@@ -97,7 +98,9 @@ function BuilderPage() {
   const [panel, setPanel] = useState<"settings" | "revisions" | "sections" | null>(null);
   // The three panes only fit side by side on very wide screens. Below that the
   // side panels float over the canvas instead of squeezing it to a sliver.
-  const [leftOpen, setLeftOpen] = useState(true);
+  const [leftOpen, setLeftOpen] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(min-width: 1536px)").matches,
+  );
   const [rightOpen, setRightOpen] = useState(false);
 
   // Load the draft into local state whenever the page selection changes.
@@ -342,7 +345,7 @@ function BuilderPage() {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-11rem)] min-h-[34rem] flex-col overflow-hidden rounded-2xl border border-border bg-background">
+    <div className="flex h-[calc(100dvh-11rem-96px)] min-h-[34rem] md:h-[calc(100dvh-11rem)] flex-col overflow-hidden rounded-2xl border border-border bg-background">
       {/* ------------------------------ toolbar ------------------------------ */}
       <header className="flex shrink-0 flex-wrap items-center gap-3 border-b border-border bg-background px-4 py-2.5">
         <select
@@ -351,7 +354,7 @@ function BuilderPage() {
             if (dirty && !window.confirm("Discard unsaved changes on this page?")) return;
             void navigate({ search: { page: event.target.value as PageId } });
           }}
-          className={cn(inputClass, "w-48")}
+          className={cn(inputClass, "w-full sm:w-48")}
           aria-label="Page to edit"
         >
           {editablePages.map((entry) => (
@@ -360,6 +363,35 @@ function BuilderPage() {
             </option>
           ))}
         </select>
+
+        <div className="flex items-center gap-0.5 2xl:hidden">
+          <button
+            type="button"
+            onClick={() => setLeftOpen((open) => !open)}
+            title="Widgets and layers"
+            aria-label={leftOpen ? "Hide widgets panel" : "Show widgets panel"}
+            aria-pressed={leftOpen}
+            className={cn(
+              "rounded-md p-2 transition-colors",
+              leftOpen ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted",
+            )}
+          >
+            <PanelLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setRightOpen((open) => !open)}
+            title="Inspector"
+            aria-label={rightOpen ? "Hide inspector" : "Show inspector"}
+            aria-pressed={rightOpen}
+            className={cn(
+              "rounded-md p-2 transition-colors",
+              rightOpen ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted",
+            )}
+          >
+            <PanelRight className="h-4 w-4" />
+          </button>
+        </div>
 
         <div className="flex items-center gap-0.5 rounded-lg border border-border p-0.5">
           {(
@@ -415,59 +447,73 @@ function BuilderPage() {
           {dirty ? "Unsaved changes" : "All changes saved"}
         </span>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => setPanel("settings")}
             title="Page settings and SEO"
+            aria-label="Page settings and SEO"
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-muted"
           >
             <Settings2 className="h-3.5 w-3.5" />
-            Settings
+            <span className="hidden xl:inline">Settings</span>
           </button>
           <button
             type="button"
             onClick={() => setPanel("sections")}
             title="Saved sections"
+            aria-label="Saved sections"
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-muted"
           >
             <Library className="h-3.5 w-3.5" />
-            Sections
+            <span className="hidden xl:inline">Sections</span>
           </button>
           <button
             type="button"
             onClick={() => setPanel("revisions")}
             title="Revision history"
+            aria-label="Revision history"
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-muted"
           >
             <History className="h-3.5 w-3.5" />
-            History
+            <span className="hidden xl:inline">History</span>
           </button>
           <a
             href={editablePages.find((entry) => entry.id === page)?.path ?? "/"}
             target="_blank"
             rel="noreferrer noopener"
-            className="rounded-lg border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-muted"
+            title="View live page"
+            aria-label="View live page (opens in a new tab)"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-muted"
           >
-            View live
+            <ExternalLink className="h-3.5 w-3.5" />
+            <span className="hidden xl:inline">View live</span>
           </a>
           <button
             type="button"
             onClick={() => saveMutation.mutate(document)}
             disabled={saveMutation.isPending}
+            title="Save draft"
+            aria-label={saveMutation.isPending ? "Saving draft" : "Save draft"}
             className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
           >
             <Save className="h-3.5 w-3.5" />
-            {saveMutation.isPending ? "Saving…" : "Save draft"}
+            <span className="hidden xl:inline">
+              {saveMutation.isPending ? "Saving…" : "Save draft"}
+            </span>
           </button>
           <button
             type="button"
             onClick={() => publishMutation.mutate(document)}
             disabled={publishMutation.isPending}
+            title="Publish"
+            aria-label={publishMutation.isPending ? "Publishing" : "Publish"}
             className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition-transform hover:-translate-y-0.5 disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" />
-            {publishMutation.isPending ? "Publishing…" : "Publish"}
+            <span className="hidden xl:inline">
+              {publishMutation.isPending ? "Publishing…" : "Publish"}
+            </span>
           </button>
         </div>
       </header>
@@ -477,8 +523,9 @@ function BuilderPage() {
         <LeftPanel
           className={cn(
             "absolute inset-y-0 left-0 z-30 shadow-xl 2xl:static 2xl:z-auto 2xl:shadow-none",
-            leftOpen ? "flex" : "hidden",
+            leftOpen ? "flex" : "hidden 2xl:flex",
           )}
+          onClose={() => setLeftOpen(false)}
           root={document.root}
           selectedId={selectedId}
           onSelect={setSelectedId}
@@ -517,8 +564,9 @@ function BuilderPage() {
         <Inspector
           className={cn(
             "absolute inset-y-0 right-0 z-30 shadow-xl 2xl:static 2xl:z-auto 2xl:shadow-none",
-            rightOpen ? "flex" : "hidden",
+            rightOpen ? "flex" : "hidden 2xl:flex",
           )}
+          onClose={() => setRightOpen(false)}
           element={selected}
           breakpoint={breakpoint}
           onBreakpointChange={setBreakpoint}

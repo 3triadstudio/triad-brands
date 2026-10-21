@@ -11,3 +11,10 @@ export const defaultContacts = {
   whatsapp: "254700000000",
   email: "studio@example.com",
 };
+export const normalizeWhatsappNumber = (raw?: string | null) =>
+  (raw ?? "").replace(/\D/g, "") || "254700390157";
+export const waLink = (whatsapp: string | null | undefined, text: string) =>
+  `https://wa.me/${normalizeWhatsappNumber(whatsapp)}?text=${encodeURIComponent(text)}`;
+export const logClick = async () => {};
+export const logWhatsappLead = async () => {};
+export const settleBeforeLeaving = async () => {};

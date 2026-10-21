@@ -85,7 +85,7 @@ function SocialsAdmin() {
         <button
           type="button"
           onClick={() => setDraft({ ...blank })}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#111827] px-4 text-xs font-semibold text-white hover:bg-[#1F2937]"
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-adm-accent px-4 text-xs font-semibold text-adm-on-accent hover:bg-adm-accent-hover"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden="true" /> New link
         </button>
@@ -110,10 +110,10 @@ function SocialsAdmin() {
             rows.map((r) => (
               <article
                 key={r.id}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5E7EB] bg-white p-5"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-adm-line bg-adm-card p-5"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#F3F4F6] text-[#4B5563]">
+                <div className="flex min-w-0 flex-1 basis-56 items-center gap-3">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-adm-sub text-adm-ink-2">
                     <DynamicIcon
                       name={(r.icon_key || "globe") as IconName}
                       className="h-4 w-4"
@@ -122,10 +122,10 @@ function SocialsAdmin() {
                     />
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-[#111827]">
+                    <p className="truncate text-sm font-semibold text-adm-ink">
                       {r.label || "Untitled link"}
                     </p>
-                    <p className="mt-1 truncate text-xs text-[#6B7280]">{r.href || "No URL"}</p>
+                    <p className="mt-1 truncate text-xs text-adm-ink-2">{r.href || "No URL"}</p>
                     <div className="mt-2">
                       <StatusPill status={r.active ? "Active" : "Inactive"} />
                     </div>
@@ -135,14 +135,14 @@ function SocialsAdmin() {
                   <button
                     type="button"
                     onClick={() => setDraft({ ...r })}
-                    className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-[#E5E7EB] px-3 text-xs font-semibold text-[#111827] hover:border-[#ED1D2B] hover:text-[#ED1D2B]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-adm-line px-3 text-xs font-semibold text-adm-ink hover:border-adm-brand hover:text-adm-brand"
                   >
                     <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Edit
                   </button>
                   <button
                     type="button"
                     onClick={() => setDeleting(r)}
-                    className="grid min-h-10 min-w-10 place-items-center rounded-xl text-[#9CA3AF] hover:bg-[#FEF2F2] hover:text-[#991B1B]"
+                    className="grid min-h-9 min-w-10 place-items-center rounded-lg text-adm-ink-3 hover:bg-adm-coral-soft hover:text-adm-coral"
                     aria-label={`Delete ${r.label}`}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -188,7 +188,7 @@ function SocialsAdmin() {
                 onChange={(e) => setDraft({ ...draft, sort_order: Number(e.target.value) })}
               />
             </Field>
-            <label className="flex items-center gap-2 text-xs font-semibold text-[#6B7280] sm:col-span-2">
+            <label className="flex items-center gap-2 text-xs font-semibold text-adm-ink-2 sm:col-span-2">
               <input
                 type="checkbox"
                 checked={draft.active}
@@ -220,15 +220,15 @@ function SocialsAdmin() {
           onClose={() => setDeleting(null)}
         >
           <div className="p-5 md:p-6">
-            <p className="rounded-xl bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+            <p className="rounded-lg bg-adm-coral-soft px-4 py-3 text-sm text-adm-coral">
               This action cannot be undone.
             </p>
           </div>
-          <div className="flex justify-end gap-2 border-t border-[#F3F4F6] p-5 md:p-6">
+          <div className="flex justify-end gap-2 border-t border-adm-line p-5 md:p-6">
             <button
               type="button"
               onClick={() => setDeleting(null)}
-              className="min-h-10 rounded-xl border border-[#E5E7EB] px-4 text-xs font-semibold text-[#111827] hover:bg-[#F9FAFB]"
+              className="min-h-9 rounded-lg border border-adm-line px-4 text-xs font-semibold text-adm-ink hover:bg-adm-sub"
             >
               Cancel
             </button>
@@ -238,7 +238,7 @@ function SocialsAdmin() {
                 if (deleting.id) destroy.mutate(deleting.id);
                 setDeleting(null);
               }}
-              className="min-h-10 rounded-xl bg-[#991B1B] px-4 text-xs font-semibold text-white hover:bg-[#7F1D1D]"
+              className="min-h-9 rounded-lg bg-adm-coral px-4 text-xs font-semibold text-adm-page hover:opacity-90"
             >
               Confirm delete
             </button>

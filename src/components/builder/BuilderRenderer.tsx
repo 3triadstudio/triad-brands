@@ -14,12 +14,27 @@ import {
   useServices,
   useSiteSettings,
   useSocialLinks,
+  normalizeWhatsappNumber,
 } from "@/lib/storefront";
 import { cn } from "@/lib/utils";
 
 /* ------------------------------------------------------------------ */
 /* Shared helpers                                                      */
 /* ------------------------------------------------------------------ */
+
+/**
+ * Responsive equivalent of `repeat(columns, minmax(0, 1fr))`. Each track is at
+ * least an exact 1/columns share of the row (so wide containers render exactly
+ * `columns` tracks, as before) but never narrower than `min`, so narrow
+ * containers drop columns instead of squeezing them. auto-fill keeps empty
+ * tracks, matching the fixed-count layout when there are fewer items.
+ * The 0.1px slack guards against sub-pixel rounding dropping a column.
+ */
+function responsiveColumns(columns: number, min: string, gap: string) {
+  const count = Math.max(1, Math.round(columns));
+  const share = `calc((100% - ${count - 1} * ${gap}) / ${count} - 0.1px)`;
+  return `repeat(auto-fill, minmax(min(100%, max(${min}, ${share})), 1fr))`;
+}
 
 function icon(name: string, className = "h-4 w-4") {
   const Component = iconRegistry[name];
@@ -69,7 +84,7 @@ function ElementLink({
   }
 
   if (link.action === "whatsapp") {
-    const number = (settings?.contacts.whatsapp ?? "").replace(/\D/g, "");
+    const number = normalizeWhatsappNumber(settings?.contacts.whatsapp);
     return (
       <a
         href={`https://wa.me/${number}`}
@@ -140,7 +155,7 @@ function Heading({ element }: { element: BuilderElement }) {
   return (
     <Tag
       className={cn(
-        display ? "display text-[clamp(1.8rem,4.5vw,3.4rem)]" : "text-2xl font-semibold",
+        display ? "display text-[clamp(1.8rem,4.5cqi,3.4rem)]" : "text-2xl font-semibold",
         align === "center" && "text-center",
         align === "right" && "text-right",
       )}
@@ -223,7 +238,11 @@ function Cards({ element }: { element: BuilderElement }) {
     <div
       className="grid gap-5"
       style={{
-        gridTemplateColumns: `repeat(${propNumber(element.props, "columns", 3)}, minmax(0, 1fr))`,
+        gridTemplateColumns: responsiveColumns(
+          propNumber(element.props, "columns", 3),
+          "14rem",
+          "1.25rem",
+        ),
       }}
     >
       {items.map((item, index) => {
@@ -241,7 +260,7 @@ function Cards({ element }: { element: BuilderElement }) {
             {propString(item, "eyebrow") ? (
               <span className="label-mono text-accent">{propString(item, "eyebrow")}</span>
             ) : null}
-            <h3 className="display mt-4 text-2xl">{propString(item, "title")}</h3>
+            <h3 className="display mt-4 break-words text-2xl">{propString(item, "title")}</h3>
             <p className="mt-4 leading-relaxed text-muted-foreground">{propString(item, "body")}</p>
           </>
         );
@@ -270,7 +289,11 @@ function Stats({ element }: { element: BuilderElement }) {
     <div
       className="grid gap-8"
       style={{
-        gridTemplateColumns: `repeat(${propNumber(element.props, "columns", 4)}, minmax(0, 1fr))`,
+        gridTemplateColumns: responsiveColumns(
+          propNumber(element.props, "columns", 4),
+          "9rem",
+          "2rem",
+        ),
       }}
     >
       {items.map((item, index) => (
@@ -289,9 +312,12 @@ function Accordion({ element }: { element: BuilderElement }) {
     <div className="border-t border-border">
       {items.map((item, index) => (
         <details key={index} className="group border-b border-border">
-          <summary className="flex cursor-pointer list-none items-center justify-between py-5 text-base">
-            {propString(item, "question")}
-            {icon("ChevronDown", "h-4 w-4 text-accent transition-transform group-open:rotate-180")}
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-base">
+            <span className="min-w-0 break-words">{propString(item, "question")}</span>
+            {icon(
+              "ChevronDown",
+              "h-4 w-4 shrink-0 text-accent transition-transform group-open:rotate-180",
+            )}
           </summary>
           <p className="max-w-2xl pb-5 pr-8 text-sm leading-relaxed text-muted-foreground">
             {propString(item, "answer")}
@@ -424,8 +450,10 @@ function Nav({ element }: { element: BuilderElement }) {
   return (
     <nav
       className={cn(
-        "flex gap-7",
-        propString(element.props, "direction", "row") === "column" ? "flex-col" : "flex-row",
+        "flex",
+        propString(element.props, "direction", "row") === "column"
+          ? "flex-col gap-7"
+          : "flex-row flex-wrap gap-x-7 gap-y-3",
       )}
     >
       {items.map((item, index) => (
@@ -503,7 +531,11 @@ function Products({ element }: { element: BuilderElement }) {
     <div
       className="grid gap-5"
       style={{
-        gridTemplateColumns: `repeat(${propNumber(element.props, "columns", 3)}, minmax(0, 1fr))`,
+        gridTemplateColumns: responsiveColumns(
+          propNumber(element.props, "columns", 3),
+          "14rem",
+          "1.25rem",
+        ),
       }}
     >
       {products.map((product) => (
@@ -521,9 +553,9 @@ function Products({ element }: { element: BuilderElement }) {
               className="aspect-[4/3] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
             />
           ) : null}
-          <div className="flex flex-1 flex-col p-6">
+          <div className="flex min-w-0 flex-1 flex-col p-6">
             <span className="label-mono text-accent">{product.category}</span>
-            <h3 className="mt-3 text-lg font-semibold">{product.title}</h3>
+            <h3 className="mt-3 break-words text-lg font-semibold">{product.title}</h3>
             {propBoolean(element.props, "showPrice", true) ? (
               <p className="mt-auto pt-6 text-lg font-medium">{formatKES(product.price_from)}</p>
             ) : null}
@@ -541,13 +573,17 @@ function Services({ element }: { element: BuilderElement }) {
     <div
       className="grid gap-3"
       style={{
-        gridTemplateColumns: `repeat(${propNumber(element.props, "columns", 2)}, minmax(0, 1fr))`,
+        gridTemplateColumns: responsiveColumns(
+          propNumber(element.props, "columns", 2),
+          "14rem",
+          "0.75rem",
+        ),
       }}
     >
       {services.map((service) => (
         <article key={service.name} className="soft-card p-8">
           <span className="pill">{service.tag}</span>
-          <h3 className="display mt-10 text-2xl">{service.name}</h3>
+          <h3 className="display mt-10 break-words text-2xl">{service.name}</h3>
           <p className="mt-4 leading-relaxed text-muted-foreground">{service.detail}</p>
         </article>
       ))}
@@ -602,7 +638,7 @@ function Categories({ element }: { element: BuilderElement }) {
   return (
     <div
       className="grid gap-4"
-      style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+      style={{ gridTemplateColumns: responsiveColumns(columns, "13rem", "1rem") }}
     >
       {cards.map((card) => (
         <ElementLink
@@ -610,11 +646,11 @@ function Categories({ element }: { element: BuilderElement }) {
           link={card.link}
           className="group flex min-h-[22rem] flex-col overflow-hidden rounded-xl bg-background shadow-[0_10px_30px_-24px_oklch(0.209_0.079_271.5/45%)] transition-transform duration-300 hover:-translate-y-1"
         >
-          <div className="flex flex-1 flex-col p-7">
+          <div className="flex min-w-0 flex-1 flex-col p-7">
             <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
               {icon(card.icon, "h-5 w-5")}
             </span>
-            <h3 className="mt-8 text-lg font-medium tracking-tight">{card.label}</h3>
+            <h3 className="mt-8 break-words text-lg font-medium tracking-tight">{card.label}</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{card.description}</p>
           </div>
           {card.image ? (
@@ -638,7 +674,11 @@ function Projects({ element }: { element: BuilderElement }) {
     <div
       className="grid gap-6"
       style={{
-        gridTemplateColumns: `repeat(${propNumber(element.props, "columns", 2)}, minmax(0, 1fr))`,
+        gridTemplateColumns: responsiveColumns(
+          propNumber(element.props, "columns", 2),
+          "14rem",
+          "1.5rem",
+        ),
       }}
     >
       {projects.map((project) => (
@@ -656,7 +696,7 @@ function Projects({ element }: { element: BuilderElement }) {
               className="h-64 w-full rounded-[var(--radius)] object-cover transition-transform duration-700 group-hover:scale-[1.02]"
             />
           ) : null}
-          <h3 className="mt-5 text-lg font-medium tracking-tight">{project.title}</h3>
+          <h3 className="mt-5 break-words text-lg font-medium tracking-tight">{project.title}</h3>
           <p className="label-mono mt-2 text-muted-foreground">{project.meta}</p>
         </Link>
       ))}
@@ -709,7 +749,7 @@ function Hero({ element }: { element: BuilderElement }) {
         <span className="label-mono border-l-2 border-accent pl-3 text-primary-foreground/75">
           {slide.eyebrow}
         </span>
-        <h1 className="display mt-7 max-w-4xl text-[clamp(2.7rem,6.8vw,5.75rem)] text-balance">
+        <h1 className="display mt-7 max-w-4xl text-[clamp(2.7rem,6.8cqi,5.75rem)] text-balance">
           {slide.title}
           <span className="text-accent">.</span>
         </h1>
@@ -721,10 +761,10 @@ function Hero({ element }: { element: BuilderElement }) {
             {trustBadges.map((badge) => (
               <li
                 key={badge}
-                className="label-mono flex items-center justify-center gap-2 border border-primary-foreground/20 bg-primary-foreground/5 px-4 py-3"
+                className="label-mono flex min-w-0 items-center justify-center gap-2 break-words border border-primary-foreground/20 bg-primary-foreground/5 px-4 py-3"
               >
                 {icon("Check", "h-3.5 w-3.5 shrink-0 text-amber")}
-                {badge}
+                <span className="min-w-0 text-center">{badge}</span>
               </li>
             ))}
           </ul>

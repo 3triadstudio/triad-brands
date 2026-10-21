@@ -163,3 +163,11 @@ export const valueProps = [
 ] as const;
 
 export const formatKES = (n: number) => `KES ${n.toLocaleString("en-KE")}`;
+
+/** The price a shopper actually pays: the sale price when it undercuts the list price. */
+export function effectivePrice(product: { price_from: number; sale_price?: number | null }) {
+  const sale = product.sale_price;
+  return sale !== null && sale !== undefined && sale < product.price_from
+    ? sale
+    : product.price_from;
+}

@@ -115,7 +115,7 @@ export function PageSettingsModal({
         </div>
 
         <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5">
-          <span>
+          <span className="min-w-0">
             <span className="text-sm">Hide from search engines</span>
             <span className="mt-0.5 block text-xs text-muted-foreground">
               Adds a noindex tag. Use for pages you do not want listed.
@@ -173,7 +173,7 @@ export function RevisionsModal({
 
   return (
     <Modal title="Revision history" subtitle="Every publish is kept" onClose={onClose}>
-      <div className="max-h-[26rem] overflow-y-auto p-4 md:p-6">
+      <div className="p-4 sm:max-h-[26rem] sm:overflow-y-auto md:p-6">
         {revisions.isPending ? (
           <p className="text-sm text-muted-foreground">Loading history…</p>
         ) : revisions.isError ? (
@@ -189,8 +189,8 @@ export function RevisionsModal({
                 key={revision.id}
                 className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5"
               >
-                <span className="flex items-center gap-2 text-sm">
-                  <History className="h-3.5 w-3.5 text-muted-foreground" />
+                <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-sm">
+                  <History className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                   Revision {revision.revision}
                   <span className="text-xs text-muted-foreground">
                     {new Date(revision.created_at).toLocaleString()}
@@ -200,7 +200,7 @@ export function RevisionsModal({
                   type="button"
                   onClick={() => restore.mutate(revision.revision)}
                   disabled={restore.isPending}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-muted disabled:opacity-50"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Restore
@@ -294,7 +294,7 @@ export function SavedSectionsModal({
           )}
         </div>
 
-        <div className="max-h-72 overflow-y-auto">
+        <div className="sm:max-h-72 sm:overflow-y-auto">
           {sections.isPending ? (
             <p className="text-sm text-muted-foreground">Loading…</p>
           ) : !sections.data?.length ? (
