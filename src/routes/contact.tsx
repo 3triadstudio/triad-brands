@@ -40,7 +40,6 @@ function ContactPage() {
 
   return (
     <main className="relative overflow-hidden bg-primary text-primary-foreground">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,color-mix(in_oklab,var(--accent)_18%,transparent),transparent_42%),linear-gradient(180deg,transparent_0%,color-mix(in_oklab,var(--accent)_8%,transparent)_100%)]" />
       <div className="relative mx-auto max-w-[1120px] px-5 pb-24 pt-20 md:px-10 md:pb-32 md:pt-28">
         <header className="mx-auto max-w-3xl text-center">
           <p className="label-mono text-accent">Contact us</p>
@@ -56,7 +55,7 @@ function ContactPage() {
           </p>
         </header>
 
-        <section className="mx-auto mt-16 grid max-w-4xl overflow-hidden border border-primary-foreground/15 bg-primary-foreground/[0.04] md:mt-20 md:grid-cols-[0.9fr_1.1fr]">
+        <section className="mx-auto mt-16 grid max-w-4xl overflow-hidden rounded-[var(--radius)] border border-primary-foreground/15 bg-primary-foreground/[0.04] md:mt-20 md:grid-cols-[0.9fr_1.1fr]">
           <div className="flex flex-col justify-between border-b border-primary-foreground/15 p-7 md:border-b-0 md:border-r md:p-10">
             <div>
               <p className="label-mono text-accent">A considered start</p>
@@ -85,7 +84,7 @@ function ContactPage() {
               The short brief takes about two minutes and goes straight to our WhatsApp, so we can
               come back to you with pricing and timing.
             </p>
-            <StartProjectDialog className="group mt-8 inline-flex items-center gap-2 bg-accent px-6 py-3.5 text-sm font-medium text-accent-foreground transition-transform hover:-translate-y-0.5">
+            <StartProjectDialog className="group mt-8 inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-medium text-accent-foreground">
               Start the brief
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </StartProjectDialog>

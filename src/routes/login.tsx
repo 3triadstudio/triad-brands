@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 
@@ -39,13 +39,6 @@ function LoginPage() {
     (step: number) => setSlide((current) => (current + step + count) % count),
     [count],
   );
-
-  useEffect(() => {
-    if (count < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = setInterval(() => setSlide((current) => (current + 1) % count), 7000);
-    return () => clearInterval(timer);
-  }, [count]);
 
   const project = work[slide % count]!;
 
@@ -91,7 +84,7 @@ function LoginPage() {
       <div className="mx-auto grid w-full max-w-[1120px] overflow-hidden rounded-[2rem] bg-white shadow-[0_40px_120px_-40px_rgba(14,19,49,0.45)] lg:grid-cols-2">
         {/* ------------------------- showcase ------------------------- */}
         <section
-          className="relative hidden min-h-[36rem] overflow-hidden rounded-[2rem] bg-[#0E1331] lg:block"
+          className="relative hidden min-h-[36rem] overflow-hidden bg-[#0E1331] lg:block"
           aria-label="Selected work"
         >
           {work.map((entry, index) => (
@@ -107,7 +100,7 @@ function LoginPage() {
               )}
             />
           ))}
-          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(14,19,49,0.72)_0%,rgba(14,19,49,0.30)_38%,rgba(14,19,49,0.82)_72%,rgba(14,19,49,0.95)_100%)]" />
+          <div className="absolute inset-0 bg-[#101532]/75" />
 
           <div className="relative flex h-full flex-col justify-between p-10">
             <p className="text-lg font-semibold text-white">Selected Works</p>
@@ -147,11 +140,8 @@ function LoginPage() {
 
         {/* --------------------------- form --------------------------- */}
         <section className="flex flex-col px-6 py-10 sm:px-10 md:px-14 md:py-12">
-          <header className="flex items-center justify-between gap-4">
+          <header>
             <p className="text-lg font-extrabold tracking-tight text-[#0E1331]">TRIAD BRANDS</p>
-            <span className="rounded-full border border-[#E5E7EB] px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6B7280]">
-              Triad Brands CMS
-            </span>
           </header>
 
           <div className="flex flex-1 flex-col justify-center py-10">

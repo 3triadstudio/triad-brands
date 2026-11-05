@@ -19,7 +19,7 @@ export function WhatsAppFloating() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat with us on WhatsApp"
-      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-40 flex min-h-12 items-center gap-3 rounded-full bg-[#25D366] px-4 py-3 text-white shadow-lg transition-[background-color,box-shadow] duration-300 hover:bg-[#20BA5A] hover:shadow-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2"
+      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-[calc(1rem+env(safe-area-inset-right))] z-40 flex min-h-12 items-center gap-3 rounded-full bg-[#25D366] px-4 py-3 text-white shadow-lg transition-[background-color,box-shadow] duration-300 hover:bg-[#20BA5A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-2"
       onClick={() => void logClick({ kind: "whatsapp", label: "Floating chat button" })}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}

@@ -64,7 +64,7 @@ export function SiteFooter() {
         </h2>
 
         <div className="mt-12">
-          <StartProjectDialog className="group inline-flex items-center gap-2 rounded-full bg-accent px-7 py-4 text-sm font-medium text-accent-foreground transition-transform hover:-translate-y-0.5">
+          <StartProjectDialog className="group inline-flex items-center gap-2 rounded-full bg-accent px-7 py-4 text-sm font-medium text-accent-foreground">
             <>
               <span data-cms-field="footer.cta_label">
                 {footer?.cta_label ?? "Start the brief"}

@@ -307,7 +307,7 @@ export function ShopCatalog({
                         width={640}
                         height={320}
                         loading="lazy"
-                        className="h-80 w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                        className="h-80 w-full object-cover"
                       />
                     ) : (
                       <div className="flex h-80 items-center justify-center text-muted-foreground">
@@ -348,7 +348,7 @@ export function ShopCatalog({
                       {isAdded ? "Add another" : "Add to cart"}
                     </button>
                   </div>
-                  <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => setSelectedProduct(product)}
@@ -463,20 +463,18 @@ function ProductQuickViewDialog({
               </DialogDescription>
             </DialogHeader>
 
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="label-mono text-muted-foreground">From</p>
-                <ProductPrice product={product} className="mt-2 text-2xl font-semibold" />
-              </div>
-              <span className="rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground">
+            <div>
+              <p className="label-mono text-muted-foreground">From</p>
+              <ProductPrice product={product} className="mt-2 text-2xl font-semibold" />
+              <p className="mt-2 text-sm text-muted-foreground">
                 {product.stock_quantity > 0
                   ? `${product.stock_quantity} in stock`
                   : "Made to order"}
-              </span>
+              </p>
             </div>
 
             {sizes.length || colors.length ? (
-              <div className="mt-6 space-y-4 rounded-[var(--radius)] border border-border bg-muted/30 p-4">
+              <div className="mt-6 space-y-4 border-t border-border pt-4">
                 {sizes.length ? (
                   <div>
                     <p className="text-xs uppercase tracking-[0.12em] text-muted-foreground">
@@ -620,7 +618,7 @@ function ProductOrderDialog({
                 aria-label="Decrease quantity"
                 onClick={() => setQuantity((current) => Math.max(1, current - 1))}
                 disabled={quantity === 1}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border hover:bg-muted disabled:opacity-50"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border hover:bg-muted disabled:opacity-50"
               >
                 <ChevronDown className="h-4 w-4" />
               </button>
@@ -638,14 +636,14 @@ function ProductOrderDialog({
                     ),
                   )
                 }
-                className="h-10 w-20 rounded-lg border border-border bg-background text-center text-sm outline-none focus:ring-2 focus:ring-accent/50"
+                className="h-10 w-20 rounded-md border border-border bg-background text-center text-sm outline-none focus:ring-2 focus:ring-accent/50"
               />
               <button
                 type="button"
                 aria-label="Increase quantity"
                 onClick={() => setQuantity((current) => Math.min(maxQuantity, current + 1))}
                 disabled={quantity >= maxQuantity}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border hover:bg-muted disabled:opacity-50"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-border hover:bg-muted disabled:opacity-50"
               >
                 <ChevronUp className="h-4 w-4" />
               </button>
@@ -667,7 +665,7 @@ function ProductOrderDialog({
                     role="radio"
                     aria-checked={size === option}
                     onClick={() => setSize(option)}
-                    className={`min-w-0 truncate rounded-lg border px-3 py-2 text-sm font-medium transition-all ${
+                    className={`min-w-0 truncate rounded-full border px-3 py-2 text-sm font-medium transition-all ${
                       size === option
                         ? "border-accent bg-accent text-accent-foreground"
                         : "border-border bg-background hover:border-accent/50"
@@ -725,7 +723,7 @@ function ProductOrderDialog({
               onChange={(event) => setNotes(event.target.value)}
               placeholder="Branding method, artwork, delivery date, anything else we should know"
               rows={3}
-              className="mt-3 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-accent/50"
+              className="mt-3 w-full rounded-md border border-border bg-background px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-accent/50"
             />
           </div>
 
@@ -747,7 +745,7 @@ function ProductOrderDialog({
               type="button"
               onClick={() => void orderViaWhatsApp()}
               disabled={sending}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 text-sm font-semibold text-accent-foreground transition-all hover:-translate-y-0.5 hover:shadow-lg disabled:opacity-70"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 text-sm font-semibold text-accent-foreground transition-all disabled:opacity-70"
             >
               Send order via WhatsApp
               <Send className="h-4 w-4" />

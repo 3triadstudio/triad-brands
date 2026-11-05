@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { ArrowLeft, ChevronUp, ChevronDown, ImageOff, Send } from "lucide-react";
+import { ArrowLeft, Check, ChevronUp, ChevronDown, ImageOff, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import {
@@ -255,7 +255,7 @@ function ProductConfigurator() {
                   <CarouselContent className="w-full">
                     {images.map((img, idx) => (
                       <CarouselItem key={idx} className="w-full">
-                        <div className="relative w-full overflow-hidden rounded-2xl bg-muted">
+                        <div className="relative w-full">
                           <img
                             src={img}
                             alt={`${product.title} - Image ${idx + 1}`}
@@ -333,11 +333,25 @@ function ProductConfigurator() {
                     ? `${product.stock_quantity} available`
                     : "Made to order"}
                 </p>
+                {/* Badges */}
+                {product.badges?.length ? (
+                  <ul className="mt-4 space-y-2">
+                    {product.badges.map((badge) => (
+                      <li
+                        key={badge}
+                        className="label-mono flex items-center gap-2 text-xs text-muted-foreground"
+                      >
+                        <Check className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
+                        {badge}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </div>
             </div>
 
             {/* Configurator */}
-            <div className="space-y-6 rounded-2xl border border-border bg-muted/30 p-6 md:p-8">
+            <div className="space-y-6">
               {/* Quantity */}
               <div>
                 <label className="label-mono block text-sm font-semibold text-foreground">
@@ -388,7 +402,7 @@ function ProductConfigurator() {
                         role="radio"
                         aria-checked={size === option}
                         onClick={() => setSelectedSize(option)}
-                        className={`min-w-0 truncate rounded-lg border px-3 py-2 text-sm font-medium transition-all ${
+                        className={`min-w-0 truncate rounded-full border px-3 py-2 text-sm font-medium transition-all ${
                           size === option
                             ? "border-accent bg-accent text-accent-foreground"
                             : "border-border bg-background hover:border-accent/50"
@@ -450,34 +464,27 @@ function ProductConfigurator() {
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={handleAddToQuote}
-                className="group mt-2 w-full rounded-lg border border-border bg-background py-4 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:text-accent"
-              >
-                Add configured item to quote shortlist
-              </button>
+              <div className="grid gap-3">
+                <button
+                  type="button"
+                  onClick={handleAddToQuote}
+                  className="w-full rounded-full border border-border bg-background py-4 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:text-accent"
+                >
+                  Add configured item to quote shortlist
+                </button>
 
-              {/* Order Button */}
-              <button
-                type="button"
-                onClick={() => void handleOrderViaWhatsApp()}
-                className="group mt-2 w-full rounded-full bg-accent py-4 text-sm font-semibold text-accent-foreground transition-all hover:-translate-y-1 hover:shadow-lg active:translate-y-0"
-              >
-                <span className="inline-flex items-center gap-2">
-                  Send Order via WhatsApp
-                  <Send className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </span>
-              </button>
-            </div>
-
-            {/* Badges */}
-            <div className="mt-8 space-y-2 border-t border-border pt-6">
-              {product.badges?.map((badge) => (
-                <p key={badge} className="label-mono text-xs text-muted-foreground">
-                  ✓ {badge}
-                </p>
-              ))}
+                {/* Order Button */}
+                <button
+                  type="button"
+                  onClick={() => void handleOrderViaWhatsApp()}
+                  className="group w-full rounded-full bg-accent py-4 text-sm font-semibold text-accent-foreground transition-all"
+                >
+                  <span className="inline-flex items-center gap-2">
+                    Send Order via WhatsApp
+                    <Send className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

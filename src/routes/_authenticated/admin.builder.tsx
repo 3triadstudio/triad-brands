@@ -56,8 +56,8 @@ export const Route = createFileRoute("/_authenticated/admin/builder")({
 });
 
 const editablePages: Array<{ id: PageId; label: string; path: string }> = [
-  { id: "header", label: "◆ Site header (global)", path: "/" },
-  { id: "footer", label: "◆ Site footer (global)", path: "/" },
+  { id: "header", label: "Site header (global)", path: "/" },
+  { id: "footer", label: "Site footer (global)", path: "/" },
   { id: "home", label: "Home", path: "/" },
   { id: "about", label: "About", path: "/about" },
   { id: "solutions", label: "Solutions", path: "/solutions" },
@@ -508,7 +508,7 @@ function BuilderPage() {
             disabled={publishMutation.isPending}
             title="Publish"
             aria-label={publishMutation.isPending ? "Publishing" : "Publish"}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition-transform hover:-translate-y-0.5 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             <Upload className="h-3.5 w-3.5" />
             <span className="hidden xl:inline">

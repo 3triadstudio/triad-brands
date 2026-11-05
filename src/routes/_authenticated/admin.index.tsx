@@ -533,10 +533,7 @@ function Card({
   children: ReactNode;
 }) {
   return (
-    <section
-      className="adm-rise adm-shadow-sm min-w-0 overflow-clip rounded-xl border border-adm-line bg-adm-card"
-      style={{ "--i": index } as CSSProperties}
-    >
+    <section className=" adm-shadow-sm min-w-0 overflow-clip rounded-xl border border-adm-line bg-adm-card">
       <div className="flex items-start justify-between gap-3 px-5 pb-4 pt-5 md:px-6">
         <div className="min-w-0">
           <h2 className="text-[15px] leading-tight tracking-[-0.01em]">{title}</h2>
@@ -618,10 +615,7 @@ function ChartCard({
     ? [data[0]!.day, data[Math.floor(data.length / 2)]!.day, data[data.length - 1]!.day]
     : [];
   return (
-    <section
-      className="adm-rise adm-shadow-sm min-w-0 rounded-xl border border-adm-line bg-adm-card"
-      style={{ "--i": index } as CSSProperties}
-    >
+    <section className=" adm-shadow-sm min-w-0 rounded-xl border border-adm-line bg-adm-card">
       <div className="flex items-start justify-between gap-3 px-5 pt-5 md:px-6">
         <div className="min-w-0">
           <h2 className="text-[15px] leading-tight tracking-[-0.01em]">{title}</h2>

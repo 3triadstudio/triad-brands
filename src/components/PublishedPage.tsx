@@ -147,15 +147,11 @@ function Services({ block }: { block: PageBlock }) {
               params={{ slug: href.split("/").pop() ?? "promo" }}
               className={`soft-card p-8 md:p-10 ${index % 5 === 1 ? "bg-primary text-primary-foreground" : ""}`}
             >
-              <span className="pill">{service.tag}</span>
-              <h2 className="display mt-10 text-2xl md:text-3xl">{service.name}</h2>
+              <h2 className="display text-2xl md:text-3xl">{service.name}</h2>
               <p className="mt-4 leading-relaxed text-muted-foreground">{service.detail}</p>
-              <ul className="mt-8 flex flex-wrap gap-2">
+              <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm text-muted-foreground sm:grid-cols-2">
                 {service.deliverables.map((item) => (
-                  <li
-                    key={item}
-                    className="label-mono rounded-full border border-border px-3 py-1.5"
-                  >
+                  <li key={item} className="min-w-0 break-words">
                     {item}
                   </li>
                 ))}
@@ -195,7 +191,7 @@ function Projects({ block }: { block: PageBlock }) {
                 <img
                   src={project.image_url}
                   alt={project.title}
-                  className="h-72 w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                  className="h-72 w-full object-cover"
                 />
               ) : (
                 <div className="h-72" />
@@ -240,7 +236,7 @@ function Founders({ block }: { block: PageBlock }) {
         {founders.map((founder, index) => (
           <article key={founder.name} className="soft-card p-8 md:p-10">
             <span className="label-mono text-accent">0{index + 1}</span>
-            <h3 className="display mt-10 text-2xl md:text-3xl">{founder.name}</h3>
+            <h3 className="display mt-4 text-2xl md:text-3xl">{founder.name}</h3>
             <p className="label-mono mt-3 text-muted-foreground">{founder.role}</p>
             <p className="mt-6 leading-relaxed text-muted-foreground">{founder.bio}</p>
           </article>

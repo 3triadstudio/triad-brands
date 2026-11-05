@@ -6,6 +6,19 @@ import { useProducts } from "@/lib/storefront";
 import { optimizeImageUrl, responsiveImageSrcSet } from "@/lib/utils";
 
 const icons = { shirt: Shirt, mug: Coffee, flag: Flag, gift: Gift } as const;
+type IconKey = keyof typeof icons;
+
+// Live categories carry no icon of their own, so pick one from the name/slug
+// instead of giving every card the same gift tile.
+function iconFor(...names: Array<string | undefined>): IconKey | undefined {
+  const text = names.filter(Boolean).join(" ").toLowerCase();
+  if (!text) return undefined;
+  if (/apparel|shirt|wear|cloth|uniform|cap|hoodie/.test(text)) return "shirt";
+  if (/drink|mug|cup|bottle|flask|coffee/.test(text)) return "mug";
+  if (/event|banner|flag|display|signage|exhibit|conference|stand/.test(text)) return "flag";
+  if (/promo|gift|merch|corporate/.test(text)) return "gift";
+  return undefined;
+}
 
 export function CategoryGrid({
   content = {},
@@ -25,7 +38,7 @@ export function CategoryGrid({
     id: product.category,
     name: product.category,
     blurb: product.subtitle || product.description,
-    icon: "gift" as const,
+    icon: iconFor(product.category) ?? ("gift" as IconKey),
     slug: categorySlugFromHref(undefined, product.category),
     href: `/category/${categorySlugFromHref(undefined, product.category)}`,
     buttonLabel: "Browse",
@@ -42,6 +55,9 @@ export function CategoryGrid({
             liveCategories[index] ??
             categoryCards[index % categoryCards.length]!),
           id: item.id,
+          icon:
+            iconFor(item.label, item.href) ??
+            (liveCategories[index] ?? categoryCards[index % categoryCards.length]!).icon,
           name: item.label,
           blurb: item.description,
           slug: categorySlugFromHref(item.href, item.id),
@@ -59,23 +75,23 @@ export function CategoryGrid({
         }));
   return (
     <section className="px-3 md:px-6" data-cms-block="categories" style={design}>
-      <div className="mx-auto max-w-[1400px] rounded-xl bg-muted/60 px-5 py-20 sm:px-6 md:px-14 md:py-28">
+      <div className="mx-auto max-w-[1400px] px-5 py-20 sm:px-6 md:px-14 md:py-28">
         <h2 className="display text-[clamp(2rem,5vw,4rem)]" data-cms-field="categories.heading">
           {content["categories.heading"] ?? "Shop branded merchandise by category"}
           <span className="text-accent">.</span>
         </h2>
 
-        <div className="mt-12 min-h-[52rem] grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {categories.map((c) => {
             const Icon = icons[c.icon];
             return (
               <a
                 key={c.id}
                 href={c.href || `/category/${c.slug}`}
-                className="group flex min-h-[25rem] flex-col overflow-hidden rounded-xl bg-background shadow-[0_10px_30px_-24px_oklch(0.209_0.079_271.5/45%)] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_20px_38px_-24px_oklch(0.209_0.079_271.5/45%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+                className="group flex min-h-[25rem] flex-col overflow-hidden rounded-xl bg-background shadow-[0_10px_30px_-24px_oklch(0.209_0.079_271.5/45%)] transition-[transform,box-shadow] duration-300 hover:shadow-[0_20px_38px_-24px_oklch(0.209_0.079_271.5/45%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
               >
                 <div className="flex flex-1 flex-col p-7">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
+                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[0.25rem] bg-accent/10 text-accent">
                     <Icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <h3 className="mt-8 text-lg font-medium tracking-tight">{c.name}</h3>
@@ -95,7 +111,7 @@ export function CategoryGrid({
                   decoding="async"
                   width={640}
                   height={360}
-                  className="aspect-[16/9] h-auto w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                  className="aspect-[16/9] h-auto w-full object-cover"
                 />
               </a>
             );

@@ -313,7 +313,7 @@ export const widgetDefinitions: WidgetDefinition[] = [
     icon: "List",
     container: false,
     defaultProps: {
-      style: "chips",
+      style: "bullets",
       items: [{ text: "First item" }, { text: "Second item" }],
     },
     fields: [
@@ -626,7 +626,14 @@ export const widgetDefinitions: WidgetDefinition[] = [
     category: "media",
     icon: "Play",
     container: false,
-    defaultProps: { src: "", poster: "", autoplay: false, loop: true, muted: true, controls: true },
+    defaultProps: {
+      src: "",
+      poster: "",
+      autoplay: false,
+      loop: false,
+      muted: true,
+      controls: true,
+    },
     fields: [
       {
         label: "Video",
@@ -851,7 +858,7 @@ export const widgetDefinitions: WidgetDefinition[] = [
     icon: "GalleryHorizontal",
     container: false,
     dynamic: true,
-    defaultProps: { showTrustBadges: true, minHeight: 560 },
+    defaultProps: { showTrustBadges: false, minHeight: 560 },
     fields: [
       {
         label: "Hero",

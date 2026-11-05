@@ -49,7 +49,7 @@ function StudioPage() {
           {pillars.map((p) => (
             <article key={p.n} className="soft-card p-8 md:p-10">
               <span className="label-mono text-accent">{p.n}</span>
-              <h2 className="display mt-10 text-2xl md:text-3xl">{p.title}</h2>
+              <h2 className="display mt-4 text-2xl md:text-3xl">{p.title}</h2>
               <p className="mt-5 leading-relaxed text-muted-foreground">{p.body}</p>
             </article>
           ))}
@@ -84,7 +84,7 @@ function StudioPage() {
           Bring the brief. We will bring the point of view<span className="text-amber">.</span>
         </h2>
         <div className="flex flex-wrap gap-3">
-          <StartProjectDialog className="group inline-flex items-center gap-2 rounded-full bg-accent px-7 py-4 text-sm font-medium text-accent-foreground transition-transform hover:-translate-y-0.5">
+          <StartProjectDialog className="group inline-flex items-center gap-2 rounded-full bg-accent px-7 py-4 text-sm font-medium text-accent-foreground">
             <>
               Start a project
               <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />

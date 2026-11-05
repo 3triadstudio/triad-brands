@@ -172,7 +172,7 @@ function HeroStudio() {
                       <ImagePlus className="h-7 w-7" aria-hidden="true" />
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+                  <div className="absolute inset-0 bg-[#101532]/65" />
                   <div className="absolute inset-x-4 bottom-3 text-white">
                     <p className="truncate text-[10px] uppercase tracking-[0.16em] text-white/65">
                       {slide.eyebrow}

@@ -42,12 +42,6 @@ function ServicesPage() {
           problem that still feels fuzzy — we turn it into something people can see, use and
           remember.
         </p>
-        <div className="mt-10 flex flex-wrap gap-2 text-muted-foreground">
-          <span className="chip">Brand identity</span>
-          <span className="chip">Digital design</span>
-          <span className="chip">Print production</span>
-          <span className="chip">Branded merchandise</span>
-        </div>
       </section>
 
       <section className="mx-auto max-w-[1400px] px-6 pb-24 md:px-12 md:pb-32">
@@ -57,17 +51,11 @@ function ServicesPage() {
             return (
               <div
                 key={s.name}
-                className={`soft-card flex flex-col justify-between p-8 md:p-10 ${
+                className={`soft-card flex flex-col p-8 md:p-10 ${
                   i % 5 === 1 ? "bg-primary text-primary-foreground" : ""
                 }`}
               >
-                <div className="flex items-start justify-between gap-6">
-                  <span className={`pill ${i % 5 === 1 ? "border-primary-foreground/25" : ""}`}>
-                    {s.tag}
-                  </span>
-                  <span className="label-mono opacity-40">{String(i + 1).padStart(2, "0")}</span>
-                </div>
-                <div className="mt-16">
+                <div>
                   <h2 className="display text-2xl md:text-3xl">{s.name}</h2>
                   <p
                     className={`mt-4 leading-relaxed ${
@@ -76,20 +64,19 @@ function ServicesPage() {
                   >
                     {s.detail}.
                   </p>
-                  <ul className="mt-8 flex flex-wrap gap-2">
+                  <ul
+                    className={`mt-6 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2 ${
+                      i % 5 === 1 ? "opacity-70" : "text-muted-foreground"
+                    }`}
+                  >
                     {s.deliverables.map((d) => (
-                      <li
-                        key={d}
-                        className={`label-mono rounded-full border px-3 py-1.5 ${
-                          i % 5 === 1 ? "border-primary-foreground/25" : "border-border"
-                        }`}
-                      >
+                      <li key={d} className="min-w-0 break-words">
                         {d}
                       </li>
                     ))}
                   </ul>
                 </div>
-                <div className="mt-8 flex flex-wrap gap-3">
+                <div className="mt-auto flex flex-wrap gap-3 pt-8">
                   <button
                     type="button"
                     onClick={() => setSelectedService(s)}
@@ -132,7 +119,7 @@ function ServicesPage() {
             ))}
           </div>
           <div className="mt-16">
-            <StartProjectDialog className="group inline-flex items-center gap-2 rounded-full bg-primary px-7 py-4 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5">
+            <StartProjectDialog className="group inline-flex items-center gap-2 rounded-full bg-primary px-7 py-4 text-sm font-medium text-primary-foreground">
               <>
                 Start a project
                 <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -157,16 +144,11 @@ function ServicesPage() {
                   {selectedService.detail}
                 </DialogDescription>
               </DialogHeader>
-              <div className="mt-6 space-y-4 rounded-[var(--radius)] border border-border bg-muted/30 p-4">
+              <div className="mt-6 space-y-3 border-t border-border pt-4">
                 <p className="label-mono text-foreground">What’s included</p>
                 <ul className="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2">
                   {selectedService.deliverables.map((deliverable) => (
-                    <li
-                      key={deliverable}
-                      className="rounded-xl border border-border bg-background/60 px-3 py-2"
-                    >
-                      {deliverable}
-                    </li>
+                    <li key={deliverable}>{deliverable}</li>
                   ))}
                 </ul>
               </div>

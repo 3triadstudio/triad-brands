@@ -44,8 +44,7 @@ export function CookieBanner() {
     <div className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 px-4 py-4 shadow-[0_-12px_40px_rgba(15,23,42,0.14)] backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div className="max-w-3xl">
-          <p className="label-mono text-accent">Privacy & cookies</p>
-          <h2 className="mt-2 text-lg font-semibold text-foreground">{banner.heading}</h2>
+          <h2 className="text-lg font-semibold text-foreground">{banner.heading}</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {banner.description}{" "}
             <Link
@@ -56,7 +55,7 @@ export function CookieBanner() {
             </Link>
           </p>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
           <button
             type="button"
             onClick={() => saveConsent("essential")}

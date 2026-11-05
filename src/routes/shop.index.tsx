@@ -47,7 +47,7 @@ function ShopIndex() {
             <p className="label-mono text-accent" data-cms-field="eyebrow">
               {eyebrow}
             </p>
-            <div className="mt-6 flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
+            <div className="mt-6">
               <div className="min-w-0">
                 <h1
                   className="display max-w-4xl break-words text-[clamp(2.4rem,7vw,6rem)]"
@@ -62,10 +62,6 @@ function ShopIndex() {
                 >
                   {body}
                 </p>
-              </div>
-              <div className="label-mono flex shrink-0 items-center gap-2 text-muted-foreground">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                Live catalog
               </div>
             </div>
           </div>

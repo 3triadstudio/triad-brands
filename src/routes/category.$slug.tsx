@@ -76,7 +76,7 @@ function CategoryDetail() {
 
       {/* Hero */}
       <div
-        className="mx-auto max-w-[1400px] px-6 py-16 md:px-12 md:py-24"
+        className="mx-auto max-w-[1400px] px-6 pb-10 pt-16 md:px-12 md:pb-12 md:pt-24"
         data-cms-block="category_intro"
       >
         <p className="label-mono text-accent" data-cms-field="eyebrow">
@@ -102,7 +102,7 @@ function CategoryDetail() {
                 key={p.id}
                 to="/product/$id"
                 params={{ id: p.id }}
-                className="group flex min-w-0 flex-col overflow-hidden rounded-[var(--radius)] border border-border bg-card transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_24px_60px_-30px_oklch(0.209_0.079_271.5/40%)]"
+                className="group flex min-w-0 flex-col overflow-hidden rounded-[var(--radius)] border border-border bg-card transition-all duration-500 hover:shadow-[0_24px_60px_-30px_oklch(0.209_0.079_271.5/40%)]"
               >
                 <div className="relative overflow-hidden bg-muted">
                   {p.badges?.[0] || effectivePrice(p) < p.price_from ? (
@@ -116,7 +116,7 @@ function CategoryDetail() {
                       alt={p.title}
                       width={1024}
                       height={768}
-                      className="aspect-[4/3] h-auto w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+                      className="aspect-[4/3] h-auto w-full object-cover"
                     />
                   ) : (
                     <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted-foreground">
@@ -126,8 +126,7 @@ function CategoryDetail() {
                 </div>
 
                 <div className="flex flex-1 flex-col p-6">
-                  <span className="label-mono truncate text-xs text-accent">{p.category}</span>
-                  <h3 className="mt-3 break-words text-lg font-medium tracking-tight group-hover:text-accent">
+                  <h3 className="break-words text-lg font-medium tracking-tight group-hover:text-accent">
                     {p.title}
                   </h3>
                   <p className="mt-2 break-words text-sm text-muted-foreground">{p.subtitle}</p>

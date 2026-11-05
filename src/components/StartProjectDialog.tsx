@@ -1,6 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowLeft, ArrowUpRight, Check, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -177,55 +177,43 @@ export function StartProjectDialog({
         </button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto rounded-2xl border border-border/50 bg-background p-0 shadow-2xl sm:max-w-2xl">
-        {/* Modern Header */}
-        <div className="border-b border-border/50 bg-gradient-to-br from-muted/50 to-background px-8 py-8">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-                <Sparkles className="h-3 w-3" />
-                {quoteMode ? "Your quote" : step === 0 ? "Step 1 of 2" : "Step 2 of 2"}
-              </div>
-              <DialogTitle className="text-3xl font-bold tracking-tight">
-                {quoteMode
-                  ? "Request your quote"
-                  : step === 0
-                    ? "Tell us about your project"
-                    : "Get in touch"}
-              </DialogTitle>
-              <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                {quoteMode
-                  ? "Add your details and we'll send your shortlist straight to WhatsApp."
-                  : step === 0
-                    ? "Help us understand what you're looking for. We'll respond within 2 hours."
-                    : "Just a couple more details and we'll send your request directly to WhatsApp."}
-              </DialogDescription>
-            </div>
-          </div>
-        </div>
-
-        {/* Progress Indicator */}
-        <div className={`border-b border-border/50 px-8 py-4 ${quoteMode ? "hidden" : ""}`}>
-          <div className="flex items-center gap-3">
-            {steps.map((s, i) => (
-              <div key={s} className="flex flex-1 items-center gap-3">
-                <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-full font-semibold transition-all ${
-                    i <= step
-                      ? "bg-accent text-accent-foreground shadow-sm"
-                      : "bg-muted text-muted-foreground"
-                  }`}
-                >
-                  {i < step ? <Check className="h-4 w-4" /> : i + 1}
-                </div>
-                <div className="hidden flex-col sm:flex">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {/* Header + stepper */}
+        <div className="border-b border-border/50 px-8 pt-8 pb-6">
+          <DialogTitle className="text-3xl font-bold tracking-tight">
+            {quoteMode
+              ? "Request your quote"
+              : step === 0
+                ? "Tell us about your project"
+                : "Get in touch"}
+          </DialogTitle>
+          <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
+            {quoteMode
+              ? "Add your details and we'll send your shortlist straight to WhatsApp."
+              : step === 0
+                ? "Help us understand what you're looking for. We'll respond within 2 hours."
+                : "Just a couple more details and we'll send your request directly to WhatsApp."}
+          </DialogDescription>
+          {quoteMode ? null : (
+            <div className="mt-6 flex items-center gap-3">
+              {steps.map((s, i) => (
+                <div key={s} className="flex flex-1 items-center gap-3">
+                  <div
+                    className={`flex h-8 w-8 items-center justify-center rounded-full font-semibold transition-colors ${
+                      i <= step
+                        ? "bg-accent text-accent-foreground"
+                        : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {i < step ? <Check className="h-4 w-4" /> : i + 1}
+                  </div>
+                  <p className="hidden text-xs font-semibold uppercase tracking-wide text-muted-foreground sm:block">
                     {s}
                   </p>
+                  {i < steps.length - 1 && <div className="h-px flex-1 bg-border/30" />}
                 </div>
-                {i < steps.length - 1 && <div className="h-px flex-1 bg-border/30" />}
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Form Content */}
@@ -259,7 +247,7 @@ export function StartProjectDialog({
           {step === 1 && (
             <>
               {quoteMode ? (
-                <div className="rounded-xl border border-border bg-muted/30 p-4">
+                <div className="border-y border-border py-4">
                   <ul className="max-h-48 space-y-2 overflow-y-auto">
                     {quoteItems.map((item) => (
                       <li
@@ -358,13 +346,13 @@ export function StartProjectDialog({
         </div>
 
         {/* Actions */}
-        <div className="border-t border-border/50 bg-muted/20 px-8 py-6">
+        <div className="border-t border-border/50 px-8 py-6">
           <div className="flex items-center justify-between gap-3">
             <button
               type="button"
               onClick={() => setStep((s) => Math.max(firstStep, s - 1))}
               disabled={step === firstStep}
-              className="label-mono inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-30"
+              className="label-mono inline-flex items-center gap-2 py-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground disabled:opacity-30"
             >
               <ArrowLeft className="h-4 w-4" />
               Back
@@ -373,7 +361,7 @@ export function StartProjectDialog({
               type="button"
               disabled={!canContinue || sending}
               onClick={() => (step === 1 ? void submit() : setStep((s) => s + 1))}
-              className="group inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-all hover:-translate-y-1 hover:shadow-lg active:translate-y-0 disabled:pointer-events-none disabled:opacity-50"
+              className="group inline-flex items-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-all disabled:pointer-events-none disabled:opacity-50"
             >
               {step === 1 ? (
                 sending ? (

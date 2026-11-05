@@ -105,10 +105,7 @@ export function MetricCard({
   const DeltaIcon =
     delta?.direction === "up" ? ArrowUpRight : delta?.direction === "down" ? ArrowDownRight : Minus;
   return (
-    <article
-      className="adm-rise adm-shadow-sm grid min-w-0 content-start gap-1.5 rounded-xl border border-adm-line bg-adm-card px-[18px] py-4"
-      style={{ "--i": index } as CSSProperties}
-    >
+    <article className=" adm-shadow-sm grid min-w-0 content-start gap-1.5 rounded-xl border border-adm-line bg-adm-card px-[18px] py-4">
       <span className="flex items-center gap-2 text-[13px] font-medium text-adm-ink-2">
         <Icon className={`h-4 w-4 shrink-0 ${metricTones[tone]}`} strokeWidth={1.75} />
         <span className="truncate">{label}</span>

@@ -11,7 +11,7 @@ export function PromoBanner({
 }) {
   return (
     <section className="px-3 pt-20 md:px-6 md:pt-28" data-cms-block="promo" style={design}>
-      <div className="glow-panel star-field mx-auto flex max-w-[1400px] flex-col items-start gap-8 rounded-xl px-5 py-14 text-primary-foreground sm:px-8 md:flex-row md:items-center md:justify-between md:px-14 md:py-20">
+      <div className="glow-panel mx-auto flex max-w-[1400px] flex-col items-start gap-8 rounded-xl px-5 py-14 text-primary-foreground sm:px-8 md:flex-row md:items-center md:justify-between md:px-14 md:py-20">
         <div className="max-w-2xl">
           <p className="label-mono opacity-70" data-cms-field="promo.eyebrow">
             {content["promo.eyebrow"] ?? "Bulk order offer"}
@@ -32,7 +32,7 @@ export function PromoBanner({
               "Put branded apparel, event gear and gifting through one production run and we price the whole bundle together, with a single delivery."}
           </p>
         </div>
-        <StartProjectDialog className="group inline-flex min-h-12 shrink-0 items-center gap-2 rounded-lg bg-accent px-6 py-3.5 text-sm font-semibold text-accent-foreground transition-transform hover:-translate-y-0.5">
+        <StartProjectDialog className="group inline-flex min-h-12 shrink-0 items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-accent-foreground">
           <>
             <span data-cms-field="promo.cta_label">
               {content["promo.cta_label"] ?? "Get a bulk estimate"}

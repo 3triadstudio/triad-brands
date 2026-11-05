@@ -47,13 +47,13 @@ export function SiteHeader() {
     };
   }, [mobileOpen]);
 
-  // The desktop nav appears at md, so the menu button must cover everything
+  // The desktop nav appears at lg, so the menu button must cover everything
   // below it (it used to stop at sm, leaving tablets with no navigation).
   const menuToggle = (
     <button
       type="button"
       onClick={() => setMobileOpen((open) => !open)}
-      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg border border-border p-2 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:hidden"
+      className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-border p-2 text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
       aria-label="Toggle navigation"
       aria-expanded={mobileOpen}
       aria-controls="mobile-navigation"
@@ -62,14 +62,14 @@ export function SiteHeader() {
     </button>
   );
   const mobileNav = mobileOpen ? (
-    <nav id="mobile-navigation" className="mt-4 grid gap-1 border-t border-border pt-3 md:hidden">
+    <nav id="mobile-navigation" className="mt-4 grid gap-1 border-t border-border pt-3 lg:hidden">
       {links.map((link, index) => (
         <Link
           key={`${link.label}-${link.href}`}
           to={link.href as "/"}
           target={link.target}
           onClick={() => setMobileOpen(false)}
-          className="flex items-center justify-between rounded-xl px-3 py-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          className="flex items-center justify-between rounded-[calc(1.5rem-1rem)] px-3 py-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           <span data-cms-field={`nav.${index}.label`}>{link.label}</span>
           <ArrowUpRight className="h-3.5 w-3.5" />
@@ -90,11 +90,11 @@ export function SiteHeader() {
         className="sticky top-0 z-50 px-3 pt-3 md:px-6 md:pt-5"
         data-cms-block="global-header"
       >
-        <div className="mx-auto max-w-[1400px] rounded-[1.35rem] border border-border bg-background/90 px-4 py-1 shadow-[0_12px_40px_color-mix(in_oklab,var(--foreground)_6%,transparent)] backdrop-blur-xl md:px-5">
+        <div className="mx-auto max-w-[1400px] rounded-xl border border-border bg-background/90 px-4 py-1 shadow-[0_12px_40px_color-mix(in_oklab,var(--foreground)_6%,transparent)] backdrop-blur-xl md:px-5">
           <div className="flex items-center gap-2">
-            {/* Below md the menu button carries the links, so the region's own
+            {/* Below lg the menu button carries the links, so the region's own
                 inline nav is hidden there instead of wrapping over the logo. */}
-            <div className="min-w-0 flex-1 max-md:[&_[data-builder-type=nav]]:hidden">
+            <div className="min-w-0 flex-1 max-lg:[&_[data-builder-type=nav]]:hidden">
               <LazyBuilderCanvas root={region.root} />
             </div>
             <div className="flex shrink-0 items-center gap-1.5">
@@ -110,7 +110,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 px-3 pt-3 md:px-6 md:pt-5" data-cms-block="global-header">
-      <div className="mx-auto max-w-[1400px] rounded-[1.35rem] border border-border bg-background/90 px-4 py-3 shadow-[0_12px_40px_color-mix(in_oklab,var(--foreground)_6%,transparent)] backdrop-blur-xl md:px-5">
+      <div className="mx-auto max-w-[1400px] rounded-xl border border-border bg-background/90 px-4 py-3 shadow-[0_12px_40px_color-mix(in_oklab,var(--foreground)_6%,transparent)] backdrop-blur-xl md:px-5">
         <div className="flex items-center justify-between gap-3">
           <Link to="/" className="flex min-w-0 shrink-0 items-center">
             <img
@@ -127,7 +127,7 @@ export function SiteHeader() {
           </Link>
 
           <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 sm:gap-3 md:gap-7">
-            <nav className="hidden items-center gap-7 md:flex">
+            <nav className="hidden items-center gap-7 lg:flex">
               {links.map((n) => (
                 <Link
                   key={`${n.label}-${n.href}`}

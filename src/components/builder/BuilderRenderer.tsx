@@ -206,7 +206,7 @@ function Button({ element }: { element: BuilderElement }) {
 }
 
 function ListWidget({ element }: { element: BuilderElement }) {
-  const style = propString(element.props, "style", "chips");
+  const style = propString(element.props, "style", "bullets");
   const items = propList(element.props, "items");
   if (style === "chips") {
     return (
@@ -254,7 +254,14 @@ function Cards({ element }: { element: BuilderElement }) {
                 src={propString(item, "image")}
                 alt={propString(item, "title")}
                 loading="lazy"
-                className="mb-6 aspect-[16/9] w-full rounded-lg object-cover"
+                className={cn(
+                  "mb-6 aspect-[16/9] object-cover",
+                  // Inside a card the image bleeds to the card edges so its top
+                  // corners share the card's radius (concentric, no inset tile).
+                  variant === "soft" || variant === "bordered"
+                    ? "-mx-8 -mt-8 w-[calc(100%+4rem)] max-w-none rounded-t-[var(--radius)] rounded-b-none"
+                    : "w-full rounded-lg",
+                )}
               />
             ) : null}
             {propString(item, "eyebrow") ? (
@@ -429,7 +436,7 @@ function Video({ element }: { element: BuilderElement }) {
       poster={propString(element.props, "poster") || undefined}
       controls={propBoolean(element.props, "controls", true)}
       autoPlay={propBoolean(element.props, "autoplay")}
-      loop={propBoolean(element.props, "loop", true)}
+      loop={propBoolean(element.props, "loop", false)}
       muted={propBoolean(element.props, "muted", true)}
       playsInline
       className="w-full rounded-[var(--radius)]"
@@ -550,7 +557,7 @@ function Products({ element }: { element: BuilderElement }) {
               src={product.images[0]}
               alt={product.title}
               loading="lazy"
-              className="aspect-[4/3] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+              className="aspect-[4/3] w-full object-cover"
             />
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col p-6">
@@ -582,8 +589,7 @@ function Services({ element }: { element: BuilderElement }) {
     >
       {services.map((service) => (
         <article key={service.name} className="soft-card p-8">
-          <span className="pill">{service.tag}</span>
-          <h3 className="display mt-10 break-words text-2xl">{service.name}</h3>
+          <h3 className="display break-words text-2xl">{service.name}</h3>
           <p className="mt-4 leading-relaxed text-muted-foreground">{service.detail}</p>
         </article>
       ))}
@@ -644,10 +650,10 @@ function Categories({ element }: { element: BuilderElement }) {
         <ElementLink
           key={card.id}
           link={card.link}
-          className="group flex min-h-[22rem] flex-col overflow-hidden rounded-xl bg-background shadow-[0_10px_30px_-24px_oklch(0.209_0.079_271.5/45%)] transition-transform duration-300 hover:-translate-y-1"
+          className="group flex min-h-[22rem] flex-col overflow-hidden rounded-xl bg-background shadow-[0_10px_30px_-24px_oklch(0.209_0.079_271.5/45%)]"
         >
           <div className="flex min-w-0 flex-1 flex-col p-7">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[0.25rem] bg-accent/10 text-accent">
               {icon(card.icon, "h-5 w-5")}
             </span>
             <h3 className="mt-8 break-words text-lg font-medium tracking-tight">{card.label}</h3>
@@ -658,7 +664,7 @@ function Categories({ element }: { element: BuilderElement }) {
               src={card.image}
               alt={card.label}
               loading="lazy"
-              className="aspect-[16/9] w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+              className="aspect-[16/9] w-full object-cover"
             />
           ) : null}
         </ElementLink>
@@ -693,7 +699,7 @@ function Projects({ element }: { element: BuilderElement }) {
               src={project.image_url}
               alt={project.title}
               loading="lazy"
-              className="h-64 w-full rounded-[var(--radius)] object-cover transition-transform duration-700 group-hover:scale-[1.02]"
+              className="h-64 w-full rounded-[var(--radius)] object-cover"
             />
           ) : null}
           <h3 className="mt-5 break-words text-lg font-medium tracking-tight">{project.title}</h3>
@@ -718,11 +724,6 @@ function Hero({ element }: { element: BuilderElement }) {
     : heroSlides.map((slide) => ({ ...slide }));
 
   const count = slides.length;
-  useEffect(() => {
-    if (count < 2) return;
-    const timer = setInterval(() => setIndex((current) => (current + 1) % count), 6500);
-    return () => clearInterval(timer);
-  }, [count]);
 
   if (!count) return null;
   const slide = slides[index % count]!;
@@ -744,7 +745,7 @@ function Hero({ element }: { element: BuilderElement }) {
           )}
         />
       ))}
-      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(14,19,49,0.86)_0%,rgba(14,19,49,0.62)_52%,rgba(14,19,49,0.3)_100%)]" />
+      <div className="absolute inset-0 bg-[#101532]/70" />
       <div className="relative flex flex-col justify-center px-6 py-24 text-primary-foreground md:px-16">
         <span className="label-mono border-l-2 border-accent pl-3 text-primary-foreground/75">
           {slide.eyebrow}
@@ -756,20 +757,33 @@ function Hero({ element }: { element: BuilderElement }) {
         <p className="mt-6 max-w-xl text-base leading-relaxed text-primary-foreground/75 md:text-lg">
           {slide.body}
         </p>
-        {propBoolean(element.props, "showTrustBadges", true) ? (
-          <ul className="mt-12 grid w-full max-w-2xl gap-3 sm:grid-cols-3">
-            {trustBadges.map((badge) => (
-              <li
-                key={badge}
-                className="label-mono flex min-w-0 items-center justify-center gap-2 break-words border border-primary-foreground/20 bg-primary-foreground/5 px-4 py-3"
-              >
-                {icon("Check", "h-3.5 w-3.5 shrink-0 text-amber")}
-                <span className="min-w-0 text-center">{badge}</span>
-              </li>
-            ))}
-          </ul>
+        {propBoolean(element.props, "showTrustBadges", false) ? (
+          <p className="label-mono mt-6 max-w-2xl text-primary-foreground/75">
+            {trustBadges.join(" · ")}
+          </p>
         ) : null}
       </div>
+      {count > 1 ? (
+        <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1">
+          {slides.map((candidate, candidateIndex) => (
+            <button
+              key={candidate.id}
+              type="button"
+              aria-label={`Show slide ${candidateIndex + 1}`}
+              aria-current={candidateIndex === index}
+              onClick={() => setIndex(candidateIndex)}
+              className="grid min-h-11 min-w-11 place-items-center"
+            >
+              <span
+                className={cn(
+                  "block h-2 rounded-full transition-[width,background-color]",
+                  candidateIndex === index ? "w-8 bg-accent" : "w-3 bg-primary-foreground/40",
+                )}
+              />
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

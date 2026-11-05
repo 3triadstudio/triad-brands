@@ -41,7 +41,7 @@ export function Cart() {
         aria-label={
           units ? `Quote shortlist, ${units} ${units === 1 ? "item" : "items"}` : "Quote shortlist"
         }
-        className="relative grid min-h-11 min-w-11 place-items-center rounded-lg text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="relative grid min-h-11 min-w-11 place-items-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <ShoppingBag className="h-4.5 w-4.5" />
         {units > 0 && (
@@ -81,7 +81,7 @@ export function Cart() {
                         {[i.size, i.color].filter(Boolean).join(" · ")}
                       </span>
                     ) : null}
-                    <div className="mt-2 inline-flex items-center rounded-lg border border-border">
+                    <div className="mt-2 inline-flex items-center overflow-hidden rounded-[calc(1.5rem-1.25rem)] border border-border">
                       <button
                         type="button"
                         aria-label={`Decrease ${i.title} quantity`}
@@ -110,7 +110,7 @@ export function Cart() {
                     type="button"
                     aria-label={`Remove ${i.title}`}
                     onClick={() => removeFromCart(getCartItemKey(i))}
-                    className="grid min-h-9 min-w-9 shrink-0 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    className="grid min-h-9 min-w-9 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -124,7 +124,7 @@ export function Cart() {
             <div className="mt-6 flex items-center gap-2">
               <StartProjectDialog
                 quoteItems={items}
-                className="min-h-11 flex-1 rounded-lg bg-accent px-4 py-2.5 text-center text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
+                className="min-h-11 flex-1 rounded-full bg-accent px-4 py-2.5 text-center text-sm font-medium text-accent-foreground transition-opacity hover:opacity-90"
               >
                 <>Request quote</>
               </StartProjectDialog>

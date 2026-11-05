@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type CSSProperties } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { heroSlides, trustBadges } from "@/lib/catalog-data";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,6 @@ export function HeroCarousel({
   }[];
 }) {
   const [i, setI] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const { data: remoteSlides } = useHeroSlides();
   const slides = remoteSlides?.length
     ? remoteSlides.map((slide) => ({
@@ -51,14 +50,6 @@ export function HeroCarousel({
   const count = documentSlides.length;
   const go = useCallback((n: number) => setI((c) => (c + n + count) % count), [count]);
 
-  useEffect(() => {
-    if (count < 2 || isPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-    const t = setInterval(() => setI((c) => (c + 1) % count), 6500);
-    return () => clearInterval(t);
-  }, [count, isPaused]);
-
   if (!count) return null;
   const slide = documentSlides[i % count]!;
   const ctaButtonStyle = {
@@ -71,13 +62,7 @@ export function HeroCarousel({
 
   return (
     <section className="px-3 pt-3 md:px-6 md:pt-5" data-cms-block="hero" style={design}>
-      <div
-        className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[calc(var(--radius)+0.5rem)]"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-        onFocus={() => setIsPaused(true)}
-        onBlur={() => setIsPaused(false)}
-      >
+      <div className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[calc(var(--radius)+0.5rem)]">
         {documentSlides.map((s, idx) =>
           idx === i ? (
             <img
@@ -95,7 +80,7 @@ export function HeroCarousel({
             />
           ) : null,
         )}
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(14,19,49,0.86)_0%,rgba(14,19,49,0.62)_52%,rgba(14,19,49,0.3)_100%)]" />
+        <div className="absolute inset-0 bg-[#101532]/70" />
 
         <div className="relative flex min-h-[35rem] flex-col items-center justify-center px-6 py-24 text-center text-primary-foreground md:min-h-[42rem] md:items-start md:px-16 md:text-left">
           <span className="label-mono border-l-2 border-accent pl-3 text-primary-foreground/75">
@@ -112,9 +97,9 @@ export function HeroCarousel({
             {content["hero.subtext"] ?? slide.body}
           </p>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3 md:justify-start">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
             <StartProjectDialog
-              className="group inline-flex min-h-12 items-center gap-2 rounded-lg bg-accent px-6 py-3.5 text-sm font-semibold text-accent-foreground transition-transform hover:-translate-y-0.5"
+              className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-accent-foreground"
               style={ctaButtonStyle}
               data-cms-field="hero.cta_button"
             >
@@ -125,23 +110,13 @@ export function HeroCarousel({
             </StartProjectDialog>
             <Link
               to="/shop"
-              className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-primary-foreground/30 bg-primary-foreground/10 px-6 py-3.5 text-sm font-medium backdrop-blur-md transition-colors hover:bg-primary-foreground/20"
+              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-primary-foreground/30 bg-primary-foreground/10 px-6 py-3.5 text-sm font-medium backdrop-blur-md transition-colors hover:bg-primary-foreground/20"
             >
               Browse the catalog
             </Link>
           </div>
 
-          <ul className="mt-12 grid w-full max-w-2xl gap-3 sm:grid-cols-3">
-            {trustBadges.map((b) => (
-              <li
-                key={b}
-                className="label-mono flex items-center justify-center gap-2 border border-primary-foreground/20 bg-primary-foreground/5 px-4 py-3 backdrop-blur-sm"
-              >
-                <Check className="h-3.5 w-3.5 shrink-0 text-amber" />
-                {b}
-              </li>
-            ))}
-          </ul>
+          <p className="label-mono mt-6 text-primary-foreground/65">{trustBadges.join(" · ")}</p>
         </div>
 
         <button
