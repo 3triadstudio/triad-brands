@@ -267,6 +267,14 @@ const productSchema = z
     // Optional so saves keep working before the product_options migration runs.
     size_options: z.array(z.string().trim().min(1).max(40)).max(30).nullable().optional(),
     color_options: z.array(z.string().trim().min(1).max(40)).max(30).nullable().optional(),
+    // Optional for the same reason: absent until product_bulk_terms is applied.
+    min_order_qty: z.number().int().min(1).max(100000).nullable().optional(),
+    lead_time: z.string().trim().max(80).nullable().optional(),
+    price_tiers: z
+      .array(z.object({ min_qty: z.number().int().min(1), unit_price: z.number().int().min(0) }))
+      .max(20)
+      .nullable()
+      .optional(),
   })
   .refine((p) => p.sale_price === null || p.sale_price < p.price_from, {
     message: "Sale price must be lower than the regular price.",

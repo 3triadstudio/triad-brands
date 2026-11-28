@@ -1,10 +1,11 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { LazyBuilderCanvas } from "@/components/builder/LazyBuilderCanvas";
 import { isBuilderDocument } from "@/lib/builder/types";
 import { ArrowUpRight, Globe } from "lucide-react";
 import { commonSocialIcons } from "@/lib/social-icons";
 import { socials } from "@/lib/site-data";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
+import { ContactDetails } from "@/components/ContactDetails";
 import {
   defaultContacts,
   usePublishedPage,
@@ -19,6 +20,8 @@ export function SiteFooter() {
   const { data: region } = usePublishedPage("footer");
   const { data: settings } = useSiteSettings();
   const { data: managedSocialLinks } = useSocialLinks();
+  // /contact renders the same details in its body; don't repeat them below it.
+  const showContactDetails = useLocation().pathname !== "/contact";
   const email = settings?.contacts.email ?? defaultContacts.email;
   const configuredCopyright = settings?.seo.copyright?.trim();
   const copyright =
@@ -34,6 +37,12 @@ export function SiteFooter() {
       <footer id="contact" className="px-3 pb-3 md:px-6 md:pb-6" data-cms-block="global-footer">
         <div className="mx-auto max-w-[1400px] rounded-[var(--radius)] bg-primary px-6 text-primary-foreground md:px-14">
           <LazyBuilderCanvas root={region.root} />
+          {showContactDetails ? (
+            <ContactDetails
+              variant="footer"
+              className="border-t border-primary-foreground/15 py-10"
+            />
+          ) : null}
         </div>
       </footer>
     );

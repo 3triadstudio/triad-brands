@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { displayCategory } from "@/lib/catalog-data";
 import {
   getDefaultPageDocument,
   normalizePageDocument,
@@ -166,6 +167,10 @@ export interface DbProduct {
   sort_order: number;
   size_options?: string[] | null;
   color_options?: string[] | null;
+  // Bulk terms; absent until the product_bulk_terms migration runs.
+  min_order_qty?: number | null;
+  lead_time?: string | null;
+  price_tiers?: unknown;
 }
 
 export interface DbSection {
@@ -426,6 +431,10 @@ export function useProducts({ enabled = true }: { enabled?: boolean } = {}) {
       if (error) throw new Error(error.message);
       return ((data ?? []) as unknown as DbProduct[]).map((product) => ({
         ...product,
+        // "Apparel" and "Apparel & Wearables" are one category on the storefront:
+        // fold known spellings into the canonical name so cards, filter chips
+        // and category pages never show the same category twice.
+        category: product.category ? displayCategory(product.category).name : product.category,
         images: product.images?.length
           ? product.images
           : product.image_url

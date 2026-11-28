@@ -188,7 +188,7 @@ export function StartProjectDialog({
           </DialogTitle>
           <DialogDescription className="mt-2 text-sm leading-relaxed text-muted-foreground">
             {quoteMode
-              ? "Add your details and we'll send your shortlist straight to WhatsApp."
+              ? "Add your details and we'll send your quote list straight to WhatsApp."
               : step === 0
                 ? "Help us understand what you're looking for. We'll respond within 2 hours."
                 : "Just a couple more details and we'll send your request directly to WhatsApp."}

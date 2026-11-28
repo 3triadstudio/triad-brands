@@ -1,6 +1,6 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
-import { ArrowLeft, Check, ChevronUp, ChevronDown, ImageOff, Send } from "lucide-react";
+import { ArrowLeft, Check, ImageOff, Minus, Plus, Send } from "lucide-react";
 import { toast } from "sonner";
 import { Link } from "@tanstack/react-router";
 import {
@@ -16,7 +16,9 @@ import type { DbProduct } from "@/lib/storefront";
 import { supabase } from "@/integrations/supabase/client";
 import { addToCart } from "@/lib/cart";
 import { colorOptions, sizeOptions, swatchFor } from "@/lib/product-options";
-import { formatKES } from "@/lib/catalog-data";
+import { displayCategory, formatKES, valueProps } from "@/lib/catalog-data";
+import { normalizeTiers, tierPriceFor } from "@/lib/bulk-pricing";
+import { optimizeImageUrl } from "@/lib/utils";
 import { breadcrumbLd, pageSeo, productLd } from "@/lib/seo";
 import type { CarouselApi } from "@/components/ui/carousel";
 import {
@@ -124,7 +126,15 @@ function ProductConfigurator() {
       ? [product.image_url]
       : [];
 
-  const [quantity, setQuantity] = useState(1);
+  const [requestedQuantity, setQuantity] = useState(1);
+  const minQuantity = Math.max(1, product?.min_order_qty ?? 1);
+  const priceTiers = normalizeTiers(product?.price_tiers);
+  // A minimum order or price breaks mean the item is produced per order, so
+  // shelf stock no longer caps how many can be ordered.
+  const stockCapped =
+    !!product && product.stock_quantity > 0 && minQuantity === 1 && priceTiers.length === 0;
+  const maxQuantity = stockCapped ? product.stock_quantity : 9999;
+  const quantity = Math.min(maxQuantity, Math.max(minQuantity, requestedQuantity));
   const sizes = product ? sizeOptions(product) : [];
   const colors = product ? colorOptions(product) : [];
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
@@ -134,12 +144,12 @@ function ProductConfigurator() {
   const size = selectedSize && sizes.includes(selectedSize) ? selectedSize : (sizes[1] ?? sizes[0]);
   const color = selectedColor && colors.includes(selectedColor) ? selectedColor : colors[0];
   const [notes, setNotes] = useState("");
-  const maxQuantity =
-    product?.stock_quantity && product.stock_quantity > 0 ? product.stock_quantity : 999;
-  const unitPrice =
+  const baseUnitPrice =
     product && product.sale_price !== null && product.sale_price < product.price_from
       ? product.sale_price
       : (product?.price_from ?? 0);
+  const unitPrice = tierPriceFor(priceTiers, quantity, baseUnitPrice);
+  const activeTier = [...priceTiers].reverse().find((tier) => quantity >= tier.min_qty);
 
   // Update current index when carousel changes
   useEffect(() => {
@@ -214,75 +224,139 @@ function ProductConfigurator() {
       ...(size ? { size } : {}),
       ...(color ? { color } : {}),
       notes,
-      ...(product.stock_quantity > 0 ? { max: product.stock_quantity } : {}),
+      ...(stockCapped ? { max: product.stock_quantity } : {}),
     });
-    toast.success(`${product.title} added to your quote`, {
+    toast.success(`${product.title} added to your quote list`, {
       description: "Open the bag at the top of the page to send it.",
     });
   };
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b border-border px-6 py-4 md:px-12">
-        <Link
-          to="/shop"
-          className="label-mono inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back
-        </Link>
-      </div>
-
       {/* Main Content */}
       <div
-        className="mx-auto max-w-4xl px-6 py-12 md:px-12 md:py-20"
+        className="mx-auto max-w-[1240px] px-4 pb-16 pt-6 sm:px-6 md:px-12 md:pb-24 md:pt-8"
         data-cms-block="product_detail"
       >
-        <div className="grid gap-12 lg:grid-cols-2">
+        <nav aria-label="Breadcrumb" className="mb-6">
+          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+            <li>
+              <Link to="/shop" className="inline-flex items-center gap-1.5 hover:text-foreground">
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                Shop
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li className="truncate">{product.category}</li>
+            <li aria-hidden="true">/</li>
+            <li className="truncate text-foreground" aria-current="page">
+              {product.title}
+            </li>
+          </ol>
+        </nav>
+        <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
           {/* Product Image Carousel */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3 lg:sticky lg:top-28 lg:self-start">
             {images.length === 0 ? (
-              <div className="grid aspect-square w-full place-items-center rounded-2xl bg-muted text-muted-foreground">
+              <div className="grid aspect-square w-full place-items-center rounded-[calc(var(--radius)+0.25rem)] bg-muted text-muted-foreground">
                 <span className="flex flex-col items-center gap-2 text-sm">
                   <ImageOff className="h-8 w-8" aria-hidden="true" />
                   Photos coming soon
                 </span>
               </div>
             ) : (
-              <div className="relative w-full overflow-hidden rounded-2xl bg-muted">
-                <Carousel setApi={setCarouselApi} className="w-full">
-                  <CarouselContent className="w-full">
-                    {images.map((img, idx) => (
-                      <CarouselItem key={idx} className="w-full">
-                        <div className="relative w-full">
-                          <img
-                            src={img}
-                            alt={`${product.title} - Image ${idx + 1}`}
-                            className="h-96 w-full object-cover md:h-full md:min-h-[500px]"
-                          />
-                          {/* Image counter */}
-                          <div className="absolute bottom-4 right-4 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold text-foreground backdrop-blur">
-                            <span>{idx + 1}</span>
-                            <span className="text-muted-foreground">/ {images.length}</span>
-                          </div>
-                        </div>
-                      </CarouselItem>
-                    ))}
-                  </CarouselContent>
+              <>
+                {/* md and up: a mosaic — the selected photo large, up to three
+                  more beside it. Tapping a tile makes it the main photo. */}
+                <div
+                  className={`hidden gap-2 md:grid ${images.length > 1 ? "md:grid-cols-[1.5fr_1fr]" : ""}`}
+                >
+                  <div className="relative overflow-hidden rounded-[calc(var(--radius)+0.25rem)] bg-muted">
+                    {product.badges?.[0] ? (
+                      <span className="absolute right-3 top-3 z-10 rounded-full bg-card/95 px-3 py-1 text-xs font-medium">
+                        {product.badges[0]}
+                      </span>
+                    ) : null}
+                    <img
+                      src={optimizeImageUrl(images[currentImageIndex] ?? images[0]!, 1100, 75)}
+                      alt={`${product.title} — photo ${currentImageIndex + 1} of ${images.length}`}
+                      className="aspect-[4/5] h-full w-full object-cover"
+                    />
+                  </div>
                   {images.length > 1 ? (
-                    <>
-                      <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-background/90 hover:bg-background" />
-                      <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-background/90 hover:bg-background" />
-                    </>
+                    <div
+                      className={`grid gap-2 ${
+                        images.length >= 4
+                          ? "grid-cols-2 grid-rows-2"
+                          : images.length === 3
+                            ? "grid-rows-2"
+                            : "grid-rows-1"
+                      }`}
+                    >
+                      {images
+                        .map((img, idx) => ({ img, idx }))
+                        .filter(({ idx }) => idx !== currentImageIndex)
+                        .slice(0, 3)
+                        .map(({ img, idx }, position, tiles) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setCurrentImageIndex(idx);
+                              carouselApi?.scrollTo(idx);
+                            }}
+                            aria-label={`Show photo ${idx + 1}`}
+                            className={`group overflow-hidden rounded-[calc(var(--radius)+0.25rem)] bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                              tiles.length === 3 && position === 2 ? "col-span-2" : ""
+                            }`}
+                          >
+                            <img
+                              src={optimizeImageUrl(img, 560, 70)}
+                              alt=""
+                              loading="lazy"
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                            />
+                          </button>
+                        ))}
+                    </div>
                   ) : null}
-                </Carousel>
-              </div>
+                </div>
+
+                {/* Phones: swipeable photos with thumbnails. */}
+                <div className="relative w-full overflow-hidden rounded-[calc(var(--radius)+0.25rem)] border border-border bg-card p-2 md:hidden">
+                  <Carousel setApi={setCarouselApi} className="w-full">
+                    <CarouselContent className="w-full">
+                      {images.map((img, idx) => (
+                        <CarouselItem key={idx} className="w-full">
+                          <div className="relative w-full">
+                            <img
+                              src={optimizeImageUrl(img, 800, 70)}
+                              alt={`${product.title} — photo ${idx + 1} of ${images.length}`}
+                              className="aspect-square w-full rounded-[var(--radius)] bg-muted object-cover"
+                            />
+                            {/* Image counter */}
+                            <div className="absolute bottom-4 right-4 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-xs font-semibold text-foreground backdrop-blur">
+                              <span>{idx + 1}</span>
+                              <span className="text-muted-foreground">/ {images.length}</span>
+                            </div>
+                          </div>
+                        </CarouselItem>
+                      ))}
+                    </CarouselContent>
+                    {images.length > 1 ? (
+                      <>
+                        <CarouselPrevious className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-background/90 hover:bg-background" />
+                        <CarouselNext className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-background/90 hover:bg-background" />
+                      </>
+                    ) : null}
+                  </Carousel>
+                </div>
+              </>
             )}
 
             {/* Thumbnail Gallery */}
             {images.length > 1 ? (
-              <div className="flex gap-2 overflow-x-auto">
+              <div className="flex gap-2 overflow-x-auto md:hidden">
                 {images.map((img, idx) => (
                   <button
                     key={idx}
@@ -292,15 +366,15 @@ function ProductConfigurator() {
                       carouselApi?.scrollTo(idx);
                       setCurrentImageIndex(idx);
                     }}
-                    className={`relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 transition-all ${
+                    className={`relative h-16 w-16 flex-shrink-0 overflow-hidden rounded-xl border-2 transition-all ${
                       currentImageIndex === idx
                         ? "border-accent shadow-md"
                         : "border-border hover:border-accent/50"
                     }`}
                   >
                     <img
-                      src={img}
-                      alt={`Thumbnail ${idx + 1}`}
+                      src={optimizeImageUrl(img, 160, 60)}
+                      alt=""
                       className="h-full w-full object-cover"
                     />
                   </button>
@@ -313,33 +387,117 @@ function ProductConfigurator() {
           <div className="flex flex-col">
             {/* Product Info */}
             <div className="mb-8">
-              <span className="label-mono text-sm text-accent">{product.category}</span>
-              <h1 className="display mt-2 text-3xl md:text-4xl">{product.title}</h1>
+              <span className="text-sm font-medium text-accent">
+                {displayCategory(product.category).name}
+              </span>
+              <h1 className="display mt-2 text-[clamp(2rem,3.6vw,3rem)]">{product.title}</h1>
               <p className="mt-4 text-lg leading-relaxed text-muted-foreground">
-                {product.subtitle || "High-quality customizable product for your brand."}
+                {product.subtitle ||
+                  "Custom branded merchandise produced in Nairobi by Triad Brands, with bulk pricing and delivery across Kenya."}
               </p>
+              {product.description?.trim() && product.description.trim() !== product.subtitle ? (
+                <p className="mt-3 whitespace-pre-line leading-relaxed text-muted-foreground">
+                  {product.description.trim()}
+                </p>
+              ) : null}
               <div className="mt-6">
-                <p className="label-mono text-muted-foreground">Starting from</p>
-                <p className="text-3xl font-bold text-foreground">
-                  {formatKES(unitPrice)}
-                  {product.sale_price !== null && product.sale_price < product.price_from ? (
-                    <span className="ml-2 text-base font-normal text-muted-foreground line-through">
-                      {formatKES(product.price_from)}
-                    </span>
-                  ) : null}
-                </p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  {product.stock_quantity > 0
-                    ? `${product.stock_quantity} available`
-                    : "Made to order"}
-                </p>
+                {/* Price bar: a dark panel, as the storefront's one strong block. */}
+                <div className="flex flex-wrap items-end justify-between gap-4 rounded-[calc(var(--radius)+0.25rem)] bg-primary px-5 py-4 text-primary-foreground">
+                  <div>
+                    <p className="text-sm text-primary-foreground/70">
+                      {activeTier ? "Your unit price" : "Starting from"}
+                    </p>
+                    <p className="mt-1 text-3xl font-semibold tabular-nums">
+                      {formatKES(unitPrice)}
+                      {!activeTier &&
+                      product.sale_price !== null &&
+                      product.sale_price < product.price_from ? (
+                        <span className="ml-2 text-base font-normal text-primary-foreground/60 line-through">
+                          {formatKES(product.price_from)}
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+                  <p className="rounded-full bg-primary-foreground/10 px-3 py-1.5 text-sm text-primary-foreground/85">
+                    {stockCapped
+                      ? `${product.stock_quantity} ready to ship · larger runs made to order`
+                      : "Made to order"}
+                  </p>
+                </div>
+                {minQuantity > 1 || product.lead_time?.trim() ? (
+                  <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                    {minQuantity > 1 ? (
+                      <div className="rounded-[var(--radius)] border border-border bg-card px-4 py-3">
+                        <dt className="text-muted-foreground">Minimum order</dt>
+                        <dd className="mt-0.5 font-medium text-foreground">
+                          {minQuantity.toLocaleString("en-KE")} units
+                        </dd>
+                      </div>
+                    ) : null}
+                    {product.lead_time?.trim() ? (
+                      <div className="rounded-[var(--radius)] border border-border bg-card px-4 py-3">
+                        <dt className="text-muted-foreground">Lead time</dt>
+                        <dd className="mt-0.5 font-medium text-foreground">
+                          {product.lead_time.trim()}
+                        </dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                ) : null}
+                {priceTiers.length ? (
+                  <table className="mt-4 w-full text-sm">
+                    <caption className="mb-2 text-left font-medium text-foreground">
+                      Price per unit by quantity
+                    </caption>
+                    <thead className="sr-only">
+                      <tr>
+                        <th scope="col">Quantity</th>
+                        <th scope="col">Unit price</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        className={
+                          !activeTier
+                            ? "bg-muted font-medium text-foreground"
+                            : "text-muted-foreground"
+                        }
+                      >
+                        <td className="rounded-l-md px-3 py-1.5">
+                          {minQuantity.toLocaleString("en-KE")}–
+                          {(priceTiers[0]!.min_qty - 1).toLocaleString("en-KE")}
+                        </td>
+                        <td className="rounded-r-md px-3 py-1.5 text-right tabular-nums">
+                          {formatKES(baseUnitPrice)}
+                        </td>
+                      </tr>
+                      {priceTiers.map((tier) => (
+                        <tr
+                          key={tier.min_qty}
+                          className={
+                            tier === activeTier
+                              ? "bg-muted font-medium text-foreground"
+                              : "text-muted-foreground"
+                          }
+                        >
+                          <td className="rounded-l-md px-3 py-1.5">
+                            {tier.min_qty.toLocaleString("en-KE")}+
+                          </td>
+                          <td className="rounded-r-md px-3 py-1.5 text-right tabular-nums">
+                            {formatKES(tier.unit_price)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
                 {/* Badges */}
                 {product.badges?.length ? (
                   <ul className="mt-4 space-y-2">
                     {product.badges.map((badge) => (
                       <li
                         key={badge}
-                        className="label-mono flex items-center gap-2 text-xs text-muted-foreground"
+                        className="flex items-center gap-2 text-sm text-muted-foreground"
                       >
                         <Check className="h-3.5 w-3.5 shrink-0 text-accent" aria-hidden="true" />
                         {badge}
@@ -354,42 +512,60 @@ function ProductConfigurator() {
             <div className="space-y-6">
               {/* Quantity */}
               <div>
-                <label className="label-mono block text-sm font-semibold text-foreground">
+                <label
+                  htmlFor="product-quantity"
+                  className="block text-sm font-semibold text-foreground"
+                >
                   Quantity
                 </label>
                 <div className="mt-3 flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-background transition-colors hover:bg-accent hover:text-accent-foreground disabled:opacity-50"
-                    disabled={quantity === 1}
+                    aria-label="Decrease quantity"
+                    onClick={() => setQuantity(Math.max(minQuantity, quantity - 1))}
+                    className="icon-btn hover:border-foreground disabled:opacity-40"
+                    disabled={quantity <= minQuantity}
                   >
-                    <ChevronDown className="h-4 w-4" />
+                    <Minus className="h-4 w-4" />
                   </button>
                   <input
+                    id="product-quantity"
                     type="number"
+                    inputMode="numeric"
                     value={quantity}
-                    min={1}
+                    min={minQuantity}
                     max={maxQuantity}
                     onChange={(e) =>
-                      setQuantity(Math.min(maxQuantity, Math.max(1, parseInt(e.target.value) || 1)))
+                      setQuantity(
+                        Math.min(
+                          maxQuantity,
+                          Math.max(minQuantity, parseInt(e.target.value) || minQuantity),
+                        ),
+                      )
                     }
-                    className="h-10 w-16 rounded-lg border border-border bg-background text-center text-sm font-medium outline-none focus:ring-2 focus:ring-accent/50"
+                    className="h-11 w-20 rounded-full border border-border bg-card text-center text-sm font-medium outline-none focus:border-foreground"
                   />
                   <button
                     type="button"
+                    aria-label="Increase quantity"
                     onClick={() => setQuantity(Math.min(maxQuantity, quantity + 1))}
                     disabled={quantity >= maxQuantity}
-                    className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-background transition-colors hover:bg-accent hover:text-accent-foreground"
+                    className="icon-btn hover:border-foreground disabled:opacity-40"
                   >
-                    <ChevronUp className="h-4 w-4" />
+                    <Plus className="h-4 w-4" />
                   </button>
                 </div>
+                {stockCapped && quantity >= maxQuantity ? (
+                  <p className="mt-2 text-sm text-muted-foreground" role="status">
+                    Need more than {maxQuantity}? Add these to your quote list and put the full
+                    quantity in special requests. We&apos;ll quote the larger run.
+                  </p>
+                ) : null}
               </div>
 
               {sizes.length ? (
                 <div>
-                  <p className="label-mono block text-sm font-semibold text-foreground">Size</p>
+                  <p className="block text-sm font-semibold text-foreground">Size</p>
                   <div
                     className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2"
                     role="radiogroup"
@@ -417,8 +593,8 @@ function ProductConfigurator() {
 
               {colors.length ? (
                 <div>
-                  <p className="label-mono block text-sm font-semibold text-foreground">
-                    Color <span className="normal-case tracking-normal">· {color}</span>
+                  <p className="block text-sm font-semibold text-foreground">
+                    Colour <span className="font-normal text-muted-foreground">· {color}</span>
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Color">
                     {colors.map((option) => {
@@ -452,14 +628,14 @@ function ProductConfigurator() {
 
               {/* Notes */}
               <div>
-                <label className="label-mono block text-sm font-semibold text-foreground">
+                <label className="block text-sm font-semibold text-foreground">
                   Special requests (optional)
                 </label>
                 <textarea
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Custom imprints, specific requirements, etc."
-                  className="mt-3 w-full rounded-lg border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-accent/50"
+                  className="mt-3 w-full rounded-[var(--radius)] border border-border bg-card px-4 py-3 text-sm text-foreground outline-none focus:border-foreground"
                   rows={3}
                 />
               </div>
@@ -468,23 +644,40 @@ function ProductConfigurator() {
                 <button
                   type="button"
                   onClick={handleAddToQuote}
-                  className="w-full rounded-full border border-border bg-background py-4 text-sm font-semibold text-foreground transition-colors hover:border-accent hover:text-accent"
+                  className="pill min-h-13 w-full py-3.5 font-semibold hover:border-foreground"
                 >
-                  Add configured item to quote shortlist
+                  Add to quote list
                 </button>
 
                 {/* Order Button */}
                 <button
                   type="button"
                   onClick={() => void handleOrderViaWhatsApp()}
-                  className="group w-full rounded-full bg-accent py-4 text-sm font-semibold text-accent-foreground transition-all"
+                  className="group pill min-h-13 w-full border-foreground bg-foreground py-3.5 font-semibold text-background hover:border-accent hover:bg-accent"
                 >
                   <span className="inline-flex items-center gap-2">
-                    Send Order via WhatsApp
+                    Order on WhatsApp
                     <Send className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                   </span>
                 </button>
               </div>
+
+              <section aria-labelledby="bulk-orders-heading" className="stone-panel p-5">
+                <h2 id="bulk-orders-heading" className="text-sm font-semibold text-foreground">
+                  How bulk orders work
+                </h2>
+                <ul className="mt-3 space-y-3">
+                  {valueProps.map((item) => (
+                    <li key={item.title} className="flex gap-3 text-sm">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                      <span>
+                        <span className="font-medium text-foreground">{item.title}.</span>{" "}
+                        <span className="text-muted-foreground">{item.body}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             </div>
           </div>
         </div>

@@ -38,9 +38,7 @@ export function Cart() {
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={
-          units ? `Quote shortlist, ${units} ${units === 1 ? "item" : "items"}` : "Quote shortlist"
-        }
+        aria-label={units ? `Quote list, ${units} ${units === 1 ? "item" : "items"}` : "Quote list"}
         className="relative grid min-h-11 min-w-11 place-items-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <ShoppingBag className="h-4.5 w-4.5" />
@@ -55,7 +53,7 @@ export function Cart() {
       </PopoverTrigger>
       <PopoverContent align="end" className="w-[min(22rem,calc(100vw-2rem))] rounded-xl p-5">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="label-mono text-muted-foreground">Quote shortlist</p>
+          <p className="label-mono text-muted-foreground">Quote list</p>
           {items.length ? (
             <span className="text-xs text-muted-foreground">
               {units} {units === 1 ? "item" : "items"}

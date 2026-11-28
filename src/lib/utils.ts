@@ -14,6 +14,10 @@ export function optimizeImageUrl(src: string, width: number, quality = 72) {
   url.searchParams.set("width", String(width));
   url.searchParams.set("quality", String(quality));
   url.searchParams.set("format", "webp");
+  // Supabase defaults to resize=cover and keeps the original height when only a
+  // width is given, which returns a narrow centre strip (e.g. 640x3000 from a
+  // 4500x3000 photo). "contain" scales proportionally; CSS object-cover crops.
+  url.searchParams.set("resize", "contain");
   return src.startsWith("/") ? `${url.pathname}${url.search}` : url.toString();
 }
 

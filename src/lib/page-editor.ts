@@ -363,7 +363,7 @@ const pageTemplates: Record<Exclude<PageId, "home" | "header" | "footer">, PageD
         content: {
           eyebrow: "Shop the catalog",
           heading: "Branded goods, made to move.",
-          body: "Browse live availability, choose what fits your brief, and add items to your cart.",
+          body: "Browse live availability, choose what fits your brief, and add items to your quote list.",
         },
         items: [],
         design: {},

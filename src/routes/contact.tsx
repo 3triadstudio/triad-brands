@@ -5,6 +5,7 @@ import { faqLd, localBusinessLd, pageCopy, pageSeo } from "@/lib/seo";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
 import { defaultContacts, useSiteSettings, usePublishedPage } from "@/lib/storefront";
 import { PublishedPage } from "@/components/PublishedPage";
+import { ContactDetails } from "@/components/ContactDetails";
 import {
   Accordion,
   AccordionContent,
@@ -36,7 +37,14 @@ function ContactPage() {
         .filter(([, href]) => href)
         .map(([label, href]) => ({ label, href }))
     : socials;
-  if (pageDocument) return <PublishedPage document={pageDocument} />;
+  if (pageDocument) {
+    return (
+      <>
+        <PublishedPage document={pageDocument} />
+        <ContactDetails variant="page" />
+      </>
+    );
+  }
 
   return (
     <main className="relative overflow-hidden bg-primary text-primary-foreground">

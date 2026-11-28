@@ -1,5 +1,5 @@
 import { useMemo, useState, type CSSProperties } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
 import {
   ArrowUpRight,
   Check,
@@ -21,7 +21,9 @@ import {
   useSiteSettings,
   waLink,
 } from "@/lib/storefront";
-import { optimizeImageUrl } from "@/lib/utils";
+import { cn, optimizeImageUrl } from "@/lib/utils";
+import { AccentStop } from "@/components/AccentStop";
+import { ProductCard, ProductCardSkeleton } from "@/components/shop/ProductCard";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
 import {
   Dialog,
@@ -98,7 +100,7 @@ function cartLine(
 function addLineToCart(item: CartItem) {
   addToCart(item);
   const quantity = item.quantity ?? 1;
-  toast.success(`Added ${quantity > 1 ? `${quantity} × ` : ""}${item.title} to your cart`);
+  toast.success(`Added ${quantity > 1 ? `${quantity} × ` : ""}${item.title} to your quote list`);
 }
 
 /** Price with the struck-through list price when the product is on sale. */
@@ -135,22 +137,57 @@ export function ProductPrice({
  */
 export function ShopCatalog({
   heading,
+  body,
   blockId,
   style,
+  variant = "full",
+  limit,
+  categoryFilter,
 }: {
   heading?: string | undefined;
+  body?: string | undefined;
   blockId?: string | undefined;
   style?: CSSProperties | undefined;
+  /**
+   * "full" is the /shop catalog with search and sort. "featured" is the home
+   * page selection: a centred heading, category tabs, featured products first
+   * and a link through to the full catalog.
+   */
+  variant?: "full" | "featured";
+  limit?: number | undefined;
+  /** Restricts the catalog to these categories (lower-cased), e.g. on /category. */
+  categoryFilter?: Set<string> | undefined;
 }) {
-  const { data: products, isPending, isError, refetch } = useProducts();
+  const { data: allProducts, isPending, isError, refetch } = useProducts();
   const { data: settings } = useSiteSettings();
   const cartItems = useCart();
-  const [activeCategory, setActiveCategory] = useState("All");
-  const [query, setQuery] = useState("");
+  // The header's search box and category links land on /shop?q=…&category=….
+  const initialSearch = useRouterState({
+    select: (state) => state.location.search as Record<string, unknown>,
+  });
+  const [activeCategory, setActiveCategory] = useState(() =>
+    typeof initialSearch["category"] === "string" && variant === "full"
+      ? initialSearch["category"]
+      : "All",
+  );
+  const [query, setQuery] = useState(() =>
+    typeof initialSearch["q"] === "string" && variant === "full" ? initialSearch["q"] : "",
+  );
   const [sort, setSort] = useState<SortKey>("featured");
   const [selectedProduct, setSelectedProduct] = useState<ShopProduct | null>(null);
   const [orderingProduct, setOrderingProduct] = useState<ShopProduct | null>(null);
   const whatsappNumber = settings?.contacts?.whatsapp;
+  const isFeatured = variant === "featured";
+
+  const products = useMemo(
+    () =>
+      categoryFilter
+        ? (allProducts ?? []).filter((product) =>
+            categoryFilter.has(product.category.trim().toLowerCase()),
+          )
+        : allProducts,
+    [allProducts, categoryFilter],
+  );
 
   const categories = useMemo(
     () => ["All", ...new Set((products ?? []).map((product) => product.category).filter(Boolean))],
@@ -159,13 +196,16 @@ export function ShopCatalog({
   const visible = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
     const filtered = (products ?? []).filter((product) => {
-      const matchesCategory = activeCategory === "All" || product.category === activeCategory;
+      const matchesCategory =
+        activeCategory === "All" ||
+        product.category.trim().toLowerCase() === activeCategory.trim().toLowerCase();
       const searchable =
         `${product.title} ${product.subtitle} ${product.category} ${product.sku}`.toLowerCase();
       return matchesCategory && (!normalizedQuery || searchable.includes(normalizedQuery));
     });
-    return sortProducts(filtered, sort);
-  }, [activeCategory, products, query, sort]);
+    const sorted = sortProducts(filtered, sort);
+    return limit ? sorted.slice(0, limit) : sorted;
+  }, [activeCategory, limit, products, query, sort]);
 
   const hasFilters = activeCategory !== "All" || query.trim() !== "";
   const clearFilters = () => {
@@ -173,7 +213,7 @@ export function ShopCatalog({
     setQuery("");
   };
 
-  /** Products with nothing to configure go straight into the cart. */
+  /** Products with nothing to configure go straight into the quote list. */
   const startAdd = (product: ShopProduct) => {
     if (sizeOptions(product).length || colorOptions(product).length) {
       setOrderingProduct(product);
@@ -182,217 +222,180 @@ export function ShopCatalog({
     }
   };
 
+  const categoryTabs =
+    categories.length > 2 ? (
+      <div
+        className={cn(
+          "-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden",
+          isFeatured && "sm:justify-center",
+        )}
+        role="group"
+        aria-label="Filter by category"
+      >
+        {categories.map((category) => (
+          <button
+            key={category}
+            type="button"
+            onClick={() => setActiveCategory(category)}
+            aria-pressed={activeCategory === category}
+            className={cn(
+              "pill shrink-0 px-5",
+              activeCategory === category
+                ? "border-foreground bg-foreground text-background"
+                : "text-muted-foreground hover:border-foreground/40 hover:text-foreground",
+            )}
+          >
+            {category}
+          </button>
+        ))}
+      </div>
+    ) : null;
+
   return (
     <section
-      className="mx-auto max-w-[1400px] px-6 pb-24 md:px-12 md:pb-32"
+      className="mx-auto max-w-[1400px] px-4 pb-20 sm:px-6 md:px-12 md:pb-28"
       {...(blockId ? { "data-cms-block": blockId } : {})}
       {...(style ? { style } : {})}
     >
       {heading ? (
-        <h2
-          className="display mb-10 break-words text-[clamp(2rem,5vw,4rem)]"
-          data-cms-field="heading"
-        >
-          {heading}
-          <span className="text-accent">.</span>
-        </h2>
+        <div className={cn("mb-8 md:mb-10", isFeatured && "text-center")}>
+          <h2
+            className="display break-words text-[clamp(1.9rem,4vw,3rem)]"
+            data-cms-field="heading"
+          >
+            <AccentStop text={heading} />
+          </h2>
+          {body ? (
+            <p
+              className={cn(
+                "mt-4 max-w-2xl leading-relaxed text-muted-foreground",
+                isFeatured && "mx-auto",
+              )}
+            >
+              {body}
+            </p>
+          ) : null}
+        </div>
       ) : null}
 
-      <div className="mb-10 flex flex-col gap-4 border-y border-border py-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="label-mono text-muted-foreground" aria-live="polite">
-            {isPending
-              ? "Loading catalog…"
-              : `${visible.length} ${visible.length === 1 ? "item" : "items"}`}
-          </p>
-          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
-            <label className="flex min-w-0 items-center gap-2 rounded-full border border-border px-4 py-2 text-muted-foreground focus-within:border-foreground sm:w-72">
-              <Search className="h-4 w-4 shrink-0" />
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search products"
-                aria-label="Search products"
-                className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-              />
-            </label>
-            <label className="flex min-w-0 items-center gap-2 rounded-full border border-border px-4 py-2 text-sm text-muted-foreground focus-within:border-foreground">
-              <span className="label-mono shrink-0">Sort</span>
-              <select
-                value={sort}
-                onChange={(event) => setSort(event.target.value as SortKey)}
-                aria-label="Sort products"
-                className="min-w-0 flex-1 bg-transparent text-foreground outline-none"
-              >
-                {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-                  <option key={key} value={key}>
-                    {SORT_LABELS[key]}
-                  </option>
-                ))}
-              </select>
-            </label>
+      {isFeatured ? (
+        <div className="mb-8 md:mb-10">{categoryTabs}</div>
+      ) : (
+        <div className="mb-8 flex flex-col gap-4 md:mb-10">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+              <label className="pill min-w-0 flex-1 justify-start px-4 text-muted-foreground focus-within:border-foreground md:max-w-md">
+                <Search className="h-4 w-4 shrink-0" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search products"
+                  aria-label="Search products"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+                />
+              </label>
+              <label className="pill min-w-0 justify-start px-4 text-muted-foreground focus-within:border-foreground">
+                <span className="shrink-0 text-xs">Sort</span>
+                <select
+                  value={sort}
+                  onChange={(event) => setSort(event.target.value as SortKey)}
+                  aria-label="Sort products"
+                  className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none"
+                >
+                  {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+                    <option key={key} value={key}>
+                      {SORT_LABELS[key]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <p className="shrink-0 text-sm text-muted-foreground" aria-live="polite">
+              {isPending
+                ? "Loading catalog…"
+                : `${visible.length} ${visible.length === 1 ? "product" : "products"}`}
+            </p>
           </div>
+          {categoryTabs}
         </div>
-        {categories.length > 1 ? (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by category">
-            {categories.map((category) => (
-              <button
-                key={category}
-                type="button"
-                onClick={() => setActiveCategory(category)}
-                aria-pressed={activeCategory === category}
-                className={`label-mono max-w-full truncate rounded-full border px-4 py-2 transition-colors ${
-                  activeCategory === category
-                    ? "border-transparent bg-foreground text-background"
-                    : "border-border text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {category}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
+      )}
 
       {isError ? (
-        <div className="rounded-[var(--radius)] border border-border bg-muted/40 px-6 py-12 text-center">
+        <div className="stone-panel px-6 py-12 text-center">
           <p className="text-muted-foreground">We couldn’t load the catalog right now.</p>
           <button
             type="button"
             onClick={() => void refetch()}
-            className="label-mono mt-4 text-accent underline underline-offset-4"
+            className="pill mt-4 hover:border-foreground"
           >
             Try again
           </button>
         </div>
       ) : isPending ? (
-        <div
-          className="grid grid-cols-1 gap-x-6 gap-y-12 md:grid-cols-2 xl:grid-cols-3"
-          aria-hidden="true"
-        >
-          {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} className="min-w-0">
-              <div className="h-80 animate-pulse rounded-[var(--radius)] bg-muted" />
-              <div className="mt-5 h-3 w-24 animate-pulse rounded bg-muted" />
-              <div className="mt-4 h-6 w-3/4 animate-pulse rounded bg-muted" />
-              <div className="mt-3 h-4 w-full animate-pulse rounded bg-muted" />
-            </div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: limit ?? 6 }, (_, index) => (
+            <ProductCardSkeleton key={index} />
           ))}
         </div>
       ) : visible.length ? (
-        <div className="grid grid-cols-1 gap-x-6 gap-y-12 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((product) => {
-            const image = product.images?.[0] || product.image_url;
-            const isAdded = cartItems.some((item) => item.id === product.id);
-            return (
-              <article key={product.id} className="group flex min-w-0 flex-col">
-                <Link
-                  to="/product/$id"
-                  params={{ id: product.id }}
-                  className="block"
-                  tabIndex={-1}
-                  aria-hidden="true"
-                >
-                  <div className="relative overflow-hidden rounded-[var(--radius)] bg-muted">
-                    {product.badges?.[0] || isOnSale(product) ? (
-                      <span className="label-mono absolute left-4 top-4 z-10 max-w-[calc(100%-2rem)] truncate rounded-full bg-accent px-3 py-1.5 text-xs text-accent-foreground">
-                        {product.badges?.[0] || "Sale"}
-                      </span>
-                    ) : null}
-                    {image ? (
-                      <img
-                        src={optimizeImageUrl(image, 640)}
-                        alt=""
-                        width={640}
-                        height={320}
-                        loading="lazy"
-                        className="h-80 w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-80 items-center justify-center text-muted-foreground">
-                        No image available
-                      </div>
-                    )}
-                  </div>
-                </Link>
-                <div className="mt-5 flex flex-1 flex-col">
-                  <p className="label-mono truncate text-accent">{product.category}</p>
-                  <Link to="/product/$id" params={{ id: product.id }}>
-                    <h3 className="mt-3 break-words text-xl font-medium leading-snug tracking-tight transition-colors group-hover:text-accent">
-                      {product.title}
-                    </h3>
-                  </Link>
-                  <p className="mt-2 line-clamp-3 break-words text-sm leading-relaxed text-muted-foreground">
-                    {product.subtitle || product.description}
-                  </p>
-                  <div className="mt-auto flex flex-wrap items-end justify-between gap-4 pt-6">
-                    <div className="min-w-0">
-                      <p className="label-mono text-muted-foreground">From</p>
-                      <ProductPrice product={product} />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => startAdd(product)}
-                      className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-semibold transition-colors ${
-                        isAdded
-                          ? "border-emerald-600/30 bg-emerald-600/10 text-emerald-700"
-                          : "border-border hover:border-accent hover:text-accent"
-                      }`}
-                    >
-                      {isAdded ? (
-                        <Check className="h-3.5 w-3.5" />
-                      ) : (
-                        <ShoppingBag className="h-3.5 w-3.5" />
-                      )}
-                      {isAdded ? "Add another" : "Add to cart"}
-                    </button>
-                  </div>
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProduct(product)}
-                      className="label-mono inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-accent"
-                    >
-                      Quick view <ArrowUpRight className="h-3.5 w-3.5" />
-                    </button>
-                    <Link
-                      to="/product/$id"
-                      params={{ id: product.id }}
-                      className="label-mono inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-accent"
-                    >
-                      View details <ArrowUpRight className="h-3.5 w-3.5" />
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+        <div
+          className={cn(
+            "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3",
+            // Phones get four on the home page; the rest are one tap away.
+            isFeatured && "max-sm:[&>*:nth-child(n+5)]:hidden",
+          )}
+        >
+          {visible.map((product, index) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              priority={index < 3}
+              isAdded={cartItems.some((item) => item.id === product.id)}
+              onAdd={startAdd}
+              onQuickView={setSelectedProduct}
+            />
+          ))}
         </div>
       ) : hasFilters ? (
-        <div className="flex flex-col items-center px-4 py-16 text-center">
+        <div className="stone-panel flex flex-col items-center px-4 py-16 text-center">
           <p className="text-muted-foreground">
             No products match your search. Try a different category or keyword.
           </p>
           <button
             type="button"
             onClick={clearFilters}
-            className="mt-5 inline-flex items-center justify-center rounded-full border border-border px-5 py-2.5 text-sm font-medium transition-colors hover:border-accent hover:text-accent"
+            className="pill mt-5 hover:border-foreground"
           >
             Clear filters
           </button>
         </div>
       ) : (
-        <div className="flex flex-col items-center px-4 py-16 text-center">
+        <div className="stone-panel flex flex-col items-center px-4 py-16 text-center">
           <p className="text-muted-foreground">
             Nothing is listed yet — tell us what you need and we will quote it.
           </p>
-          <StartProjectDialog className="mt-5 inline-flex items-center justify-center rounded-full bg-foreground px-5 py-2.5 text-sm font-medium text-background">
+          <StartProjectDialog className="pill mt-5 border-foreground bg-foreground text-background">
             Request a quote
           </StartProjectDialog>
         </div>
       )}
 
+      {isFeatured && visible.length ? (
+        <div className="mt-10 flex justify-center">
+          <Link
+            to="/shop"
+            className="group inline-flex items-center gap-1.5 rounded-full text-sm font-medium focus-visible:outline-none"
+          >
+            <span className="pill border-foreground bg-foreground text-background group-hover:bg-accent group-hover:border-accent">
+              View all products
+            </span>
+            <span className="icon-btn border-foreground bg-foreground text-background group-hover:bg-accent group-hover:border-accent">
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </span>
+          </Link>
+        </div>
+      ) : null}
       {selectedProduct ? (
         <ProductQuickViewDialog
           product={selectedProduct}
@@ -439,16 +442,16 @@ function ProductQuickViewDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto border-0 bg-background p-0">
         <div className="grid grid-cols-1 md:grid-cols-2">
-          <div className="min-w-0 bg-muted">
+          <div className="min-w-0 p-2">
             {image ? (
               <img
                 src={optimizeImageUrl(image, 900)}
                 alt={product.title}
-                className="h-full max-h-[50vh] min-h-[240px] w-full object-cover md:max-h-none md:min-h-[280px]"
+                className="aspect-square h-auto max-h-[50vh] w-full rounded-[var(--radius)] bg-muted object-cover md:max-h-none"
               />
             ) : (
-              <div className="flex h-full min-h-[240px] items-center justify-center text-muted-foreground">
-                No image available
+              <div className="flex aspect-square items-center justify-center rounded-[var(--radius)] bg-muted text-muted-foreground">
+                Photo coming soon
               </div>
             )}
           </div>
@@ -512,14 +515,14 @@ function ProductQuickViewDialog({
               <button
                 type="button"
                 onClick={() => onAdd(product)}
-                className="inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-4 py-2.5 text-sm font-medium text-background"
+                className="pill border-foreground bg-foreground text-background hover:border-accent hover:bg-accent"
               >
                 <ShoppingBag className="h-4 w-4" />
-                Add to cart
+                Add to quote
               </button>
               <StartProjectDialog
                 quoteItems={[cartLine(product)]}
-                className="inline-flex items-center justify-center rounded-full border border-border px-4 py-2.5 text-sm font-medium text-foreground"
+                className="pill hover:border-foreground"
               >
                 Request a quote
               </StartProjectDialog>
@@ -527,7 +530,7 @@ function ProductQuickViewDialog({
                 to="/product/$id"
                 params={{ id: product.id }}
                 onClick={() => onOpenChange(false)}
-                className="inline-flex items-center justify-center rounded-full px-4 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+                className="pill border-transparent bg-transparent text-muted-foreground hover:text-foreground"
               >
                 View details
               </Link>
@@ -604,7 +607,7 @@ function ProductOrderDialog({
         <DialogHeader>
           <DialogTitle className="break-words">Configure {product.title}</DialogTitle>
           <DialogDescription>
-            Choose your options, then add it to your cart or continue the order on WhatsApp.
+            Choose your options, then add it to your quote list or order on WhatsApp.
           </DialogDescription>
         </DialogHeader>
         <div className="min-w-0 space-y-5">
@@ -739,7 +742,7 @@ function ProductOrderDialog({
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-foreground py-3.5 text-sm font-semibold text-background transition-opacity hover:opacity-90"
             >
               <ShoppingBag className="h-4 w-4" />
-              Add to cart
+              Add to quote
             </button>
             <button
               type="button"
@@ -747,7 +750,7 @@ function ProductOrderDialog({
               disabled={sending}
               className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3.5 text-sm font-semibold text-accent-foreground transition-all disabled:opacity-70"
             >
-              Send order via WhatsApp
+              Order on WhatsApp
               <Send className="h-4 w-4" />
             </button>
           </div>

@@ -130,6 +130,23 @@ export function categorySlugFromHref(href: string | undefined, fallback: string)
   }
 }
 
+/**
+ * The storefront category a product's free-text `category` belongs to. Products
+ * are filed under several spellings ("Apparel", "Apparel & Wearables",
+ * "Conference Equipment"), and each spelling used to become its own category
+ * card and filter chip. Known aliases fold into one canonical category; any
+ * other value stays as typed, under a slug made from it.
+ */
+export function displayCategory(raw: string): { slug: string; name: string } {
+  const key = raw.trim().toLowerCase();
+  for (const [slug, config] of Object.entries(categoryRouteConfig)) {
+    if (slug === key || config.name.toLowerCase() === key || config.aliases.includes(key)) {
+      return { slug, name: config.name };
+    }
+  }
+  return { slug: categorySlugFromHref(undefined, raw.trim()), name: raw.trim() };
+}
+
 export function getCategoryConfig(slug: string) {
   const normalizedSlug = slug.trim().toLowerCase();
   return (

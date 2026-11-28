@@ -151,7 +151,9 @@ export function layoutStyle(element: BuilderElement): CSSProperties {
 
 /**
  * Grid widgets need their column counts to change per breakpoint, which again
- * requires real media queries rather than inline style.
+ * requires real media queries rather than inline style. The base column count
+ * is an inline style, which outranks any stylesheet rule, so the breakpoint
+ * rules need !important or every grid keeps its desktop columns on a phone.
  */
 export function layoutCss(element: BuilderElement): string {
   if (element.type !== "grid") return "";
@@ -159,8 +161,8 @@ export function layoutCss(element: BuilderElement): string {
   const tablet = propNumber(element.props, "tabletColumns", 2);
   const mobile = propNumber(element.props, "mobileColumns", 1);
   return [
-    `@media ${breakpointMeta.tablet.media} { ${selector} { grid-template-columns: repeat(${tablet}, minmax(0, 1fr)); } }`,
-    `@media ${breakpointMeta.mobile.media} { ${selector} { grid-template-columns: repeat(${mobile}, minmax(0, 1fr)); } }`,
+    `@media ${breakpointMeta.tablet.media} { ${selector} { grid-template-columns: repeat(${tablet}, minmax(0, 1fr)) !important; } }`,
+    `@media ${breakpointMeta.mobile.media} { ${selector} { grid-template-columns: repeat(${mobile}, minmax(0, 1fr)) !important; } }`,
   ].join("\n");
 }
 
