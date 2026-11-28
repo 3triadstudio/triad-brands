@@ -1,6 +1,7 @@
 import { useCallback, useState, type CSSProperties } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { AccentStop } from "@/components/AccentStop";
 import { heroSlides, trustBadges } from "@/lib/catalog-data";
 import { StartProjectDialog } from "@/components/StartProjectDialog";
 import { cn } from "@/lib/utils";
@@ -61,102 +62,138 @@ export function HeroCarousel({
   } satisfies CSSProperties;
 
   return (
-    <section className="px-3 pt-3 md:px-6 md:pt-5" data-cms-block="hero" style={design}>
-      <div className="relative mx-auto max-w-[1400px] overflow-hidden rounded-[calc(var(--radius)+0.5rem)]">
+    <section className="px-3 pt-3 md:px-6 md:pt-4" data-cms-block="hero" style={design}>
+      <div
+        className="relative mx-auto flex min-h-[34rem] max-w-[1400px] flex-col overflow-hidden rounded-[calc(var(--radius)+0.5rem)] bg-primary text-primary-foreground md:min-h-[40rem]"
+        aria-roledescription="carousel"
+        aria-label="Featured work"
+      >
         {documentSlides.map((s, idx) =>
           idx === i ? (
             <img
               key={s.id}
               src={optimizeImageUrl(content["hero.image"] ?? s.img, 1280, 65)}
-              srcSet={responsiveImageSrcSet(content["hero.image"] ?? s.img, [640, 960, 1280], 65)}
+              srcSet={responsiveImageSrcSet(
+                content["hero.image"] ?? s.img,
+                [640, 960, 1280, 1920],
+                65,
+              )}
               sizes="100vw"
-              alt={s.eyebrow}
+              alt=""
               width={1920}
               height={1080}
               fetchPriority="high"
               decoding="async"
-              className="absolute inset-0 h-full w-full object-cover transition-opacity duration-1000"
+              className="absolute inset-0 h-full w-full object-cover"
               data-cms-field="hero.image"
             />
           ) : null,
         )}
-        <div className="absolute inset-0 bg-[#101532]/70" />
+        <div className="absolute inset-0 bg-[#101532]/60" aria-hidden="true" />
 
-        <div className="relative flex min-h-[35rem] flex-col items-center justify-center px-6 py-24 text-center text-primary-foreground md:min-h-[42rem] md:items-start md:px-16 md:text-left">
-          <span className="label-mono border-l-2 border-accent pl-3 text-primary-foreground/75">
-            <span data-cms-field="hero.eyebrow">{content["hero.eyebrow"] ?? slide.eyebrow}</span>
-          </span>
-          <h1 className="display mt-7 max-w-4xl text-[clamp(2.7rem,6.8vw,5.75rem)] text-balance">
-            <span data-cms-field="hero.headline">{content["hero.headline"] ?? slide.title}</span>
-            <span className="text-accent">.</span>
-          </h1>
-          <p
-            className="mt-6 max-w-xl text-base leading-relaxed text-primary-foreground/75 md:text-lg"
-            data-cms-field="hero.subtext"
-          >
-            {content["hero.subtext"] ?? slide.body}
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 md:justify-start">
-            <StartProjectDialog
-              className="group inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-6 py-3.5 text-sm font-semibold text-accent-foreground"
-              style={ctaButtonStyle}
-              data-cms-field="hero.cta_button"
-            >
-              <span data-cms-field="hero.cta_label">
-                {content["hero.cta_label"] ?? "Request a custom quote"}
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        {/* Top: headline block on the left, slide controls on the right. */}
+        <div className="relative flex items-start justify-between gap-6 p-6 sm:p-8 md:p-12">
+          <div className="max-w-3xl">
+            <p className="text-sm text-primary-foreground/75" data-cms-field="hero.eyebrow">
+              {content["hero.eyebrow"] ?? slide.eyebrow}
+            </p>
+            <h1 className="display mt-3 text-[clamp(2.5rem,6.2vw,5.25rem)] text-balance">
+              <span data-cms-field="hero.headline">
+                <AccentStop text={content["hero.headline"] ?? slide.title} />
               </span>
-            </StartProjectDialog>
-            <Link
-              to="/shop"
-              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-primary-foreground/30 bg-primary-foreground/10 px-6 py-3.5 text-sm font-medium backdrop-blur-md transition-colors hover:bg-primary-foreground/20"
-            >
-              Browse the catalog
-            </Link>
+            </h1>
+            <div className="mt-5 flex max-w-lg gap-3">
+              <ArrowDownRight
+                className="mt-1 h-4 w-4 shrink-0 text-primary-foreground/70"
+                aria-hidden="true"
+              />
+              <p
+                className="text-sm leading-relaxed text-primary-foreground/80 md:text-base"
+                data-cms-field="hero.subtext"
+              >
+                {content["hero.subtext"] ?? slide.body}
+              </p>
+            </div>
           </div>
 
-          <p className="label-mono mt-6 text-primary-foreground/65">{trustBadges.join(" · ")}</p>
+          {count > 1 ? (
+            <div className="hidden shrink-0 items-center gap-2 sm:flex">
+              <span className="sr-only" aria-live="polite">
+                Slide {i + 1} of {count}
+              </span>
+              <button
+                type="button"
+                aria-label="Previous slide"
+                onClick={() => go(-1)}
+                className="icon-btn border-primary-foreground/25 bg-primary-foreground/15 text-primary-foreground backdrop-blur-md hover:bg-primary-foreground/30"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next slide"
+                onClick={() => go(1)}
+                className="icon-btn border-transparent bg-primary-foreground text-primary hover:bg-primary-foreground/85"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          ) : null}
         </div>
 
-        <button
-          type="button"
-          aria-label="Previous slide"
-          onClick={() => go(-1)}
-          className="absolute left-3 top-1/2 hidden -translate-y-1/2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 p-3 text-primary-foreground backdrop-blur-md transition-colors hover:bg-primary-foreground/25 md:block"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Next slide"
-          onClick={() => go(1)}
-          className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 p-3 text-primary-foreground backdrop-blur-md transition-colors hover:bg-primary-foreground/25 md:block"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
-
-        <div
-          className="absolute bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2"
-          aria-label="Hero slides"
-        >
-          {documentSlides.map((s, idx) => (
-            <button
-              key={s.id}
-              type="button"
-              aria-label={`Go to slide ${idx + 1}`}
-              onClick={() => setI(idx)}
-              className="flex min-h-11 min-w-11 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+        {/* Bottom: the primary action, centred, with the catalog link under it. */}
+        <div className="relative mt-auto flex flex-col items-center gap-4 px-6 pb-8 md:pb-10">
+          <div className="flex items-center gap-1.5">
+            <StartProjectDialog
+              className="group inline-flex items-center gap-1.5 focus-visible:outline-none"
+              data-cms-field="hero.cta_button"
             >
-              <span
-                className={cn(
-                  "block h-2 rounded-full transition-[width,background-color]",
-                  idx === i ? "w-8 bg-accent" : "w-3 bg-primary-foreground/40",
-                )}
-              />
-            </button>
-          ))}
+              <>
+                <span
+                  className="pill min-h-12 border-transparent bg-primary-foreground px-6 font-semibold text-primary group-hover:bg-accent group-hover:text-accent-foreground"
+                  style={ctaButtonStyle}
+                  data-cms-field="hero.cta_label"
+                >
+                  {content["hero.cta_label"] ?? "Request a custom quote"}
+                </span>
+                <span className="icon-btn h-12 w-12 border-transparent bg-primary-foreground text-primary group-hover:bg-accent group-hover:text-accent-foreground">
+                  <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </span>
+              </>
+            </StartProjectDialog>
+          </div>
+          <Link
+            to="/shop"
+            className="text-sm font-medium text-primary-foreground/85 underline-offset-4 hover:text-primary-foreground hover:underline"
+          >
+            Browse the catalog
+          </Link>
+          {count > 1 ? (
+            <div className="flex items-center gap-1 sm:hidden">
+              {documentSlides.map((s, idx) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  aria-label={`Go to slide ${idx + 1}`}
+                  aria-current={idx === i}
+                  onClick={() => setI(idx)}
+                  className="grid h-8 w-8 place-items-center"
+                >
+                  <span
+                    className={cn(
+                      "block h-1.5 rounded-full transition-[width,background-color]",
+                      idx === i ? "w-6 bg-primary-foreground" : "w-1.5 bg-primary-foreground/45",
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
+
+        <p className="label-mono absolute bottom-10 left-12 hidden max-w-[16rem] text-primary-foreground/60 xl:block">
+          {trustBadges.join(" · ")}
+        </p>
       </div>
     </section>
   );

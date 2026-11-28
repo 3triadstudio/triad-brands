@@ -6,6 +6,7 @@ import { CategoryGrid } from "@/components/landing/CategoryGrid";
 import { PromoBanner } from "@/components/landing/PromoBanner";
 import { ValuePropsRow } from "@/components/landing/ValuePropsRow";
 import { PublishedPage } from "@/components/PublishedPage";
+import { RecentWork } from "@/components/landing/RecentWork";
 import { pageCopy, pageSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
@@ -31,7 +32,14 @@ function Index() {
     return sections?.find((section) => section.key === key)?.is_visible ?? true;
   };
 
-  if (document) return <PublishedPage document={document} />;
+  if (document) {
+    return (
+      <>
+        <PublishedPage document={document} />
+        <RecentWork />
+      </>
+    );
+  }
 
   const renderBlock = (key: string) => {
     if (!visible(key)) return null;
@@ -79,6 +87,7 @@ function Index() {
         }
         return renderBlock(key);
       })}
+      <RecentWork />
     </>
   );
 }

@@ -32,23 +32,29 @@ export function ValuePropsRow({
     : valueProps.map((value) => ({ ...value, id: value.title }));
   return (
     <section
-      className="mx-auto max-w-[1400px] px-6 py-24 md:px-12 md:py-32"
+      className="mx-auto max-w-[1400px] px-3 py-20 sm:px-6 md:px-12 md:py-28"
       data-cms-block="value_props"
       style={design}
     >
-      <div className="grid gap-10 md:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-3">
         {values.map((v, index) => {
           const Icon = icons[v.icon];
           return (
-            <div key={v.id} className="border-t border-border pt-7">
-              <span className="grid h-11 w-11 place-items-center rounded-lg bg-amber/15 text-foreground">
+            <div
+              key={v.id}
+              className="rounded-[calc(var(--radius)+0.25rem)] border border-border bg-card p-7 md:p-8"
+            >
+              <span className="grid h-11 w-11 place-items-center rounded-full bg-secondary text-accent">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </span>
-              <h3 className="display mt-7 text-2xl" data-cms-field={`value_props.${index}.title`}>
+              <h3
+                className="mt-6 text-xl font-semibold tracking-tight"
+                data-cms-field={`value_props.${index}.title`}
+              >
                 {content[`value_props.${index}.title`] ?? v.title}
               </h3>
               <p
-                className="mt-4 leading-relaxed text-muted-foreground"
+                className="mt-3 text-sm leading-relaxed text-muted-foreground"
                 data-cms-field={`value_props.${index}.body`}
               >
                 {content[`value_props.${index}.body`] ?? v.body}

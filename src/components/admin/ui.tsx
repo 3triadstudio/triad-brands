@@ -93,6 +93,7 @@ export function MetricCard({
   tone = "ink",
   delta,
   index = 0,
+  trend,
 }: {
   label: string;
   value: string | number;
@@ -101,12 +102,19 @@ export function MetricCard({
   tone?: keyof typeof metricTones;
   delta?: { direction: "up" | "down" | "flat"; label: string } | undefined;
   index?: number;
+  /** Daily values, oldest first, drawn as a small trend line in the corner. */
+  trend?: number[] | undefined;
 }) {
   const DeltaIcon =
     delta?.direction === "up" ? ArrowUpRight : delta?.direction === "down" ? ArrowDownRight : Minus;
   return (
-    <article className=" adm-shadow-sm grid min-w-0 content-start gap-1.5 rounded-xl border border-adm-line bg-adm-card px-[18px] py-4">
-      <span className="flex items-center gap-2 text-[13px] font-medium text-adm-ink-2">
+    <article className="adm-shadow-sm relative grid min-w-0 content-start gap-1.5 rounded-xl border border-adm-line bg-adm-card px-[18px] py-4">
+      {trend && trend.length > 1 ? (
+        <Sparkline values={trend} className={`absolute right-4 top-4 ${metricTones[tone]}`} />
+      ) : null}
+      <span
+        className={`flex items-center gap-2 text-[13px] font-medium text-adm-ink-2 ${trend && trend.length > 1 ? "pr-16" : ""}`}
+      >
         <Icon className={`h-4 w-4 shrink-0 ${metricTones[tone]}`} strokeWidth={1.75} />
         <span className="truncate">{label}</span>
       </span>
@@ -131,6 +139,41 @@ export function MetricCard({
         <span className="truncate">{delta ? `· ${detail}` : detail}</span>
       </span>
     </article>
+  );
+}
+
+/** A small trend line: one stroke plus a faint flat fill under it. */
+export function Sparkline({ values, className = "" }: { values: number[]; className?: string }) {
+  const width = 64;
+  const height = 24;
+  const max = Math.max(...values, 1);
+  const step = width / (values.length - 1);
+  const points = values.map(
+    (value, i) => [i * step, height - 2 - (value / max) * (height - 4)] as const,
+  );
+  const line = points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  return (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      width={width}
+      height={height}
+      className={className}
+      aria-hidden="true"
+    >
+      <polygon
+        points={`0,${height} ${line} ${width},${height}`}
+        fill="currentColor"
+        opacity="0.08"
+      />
+      <polyline
+        points={line}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+    </svg>
   );
 }
 
@@ -274,11 +317,17 @@ export function Modal({
   subtitle,
   children,
   onClose,
+  size = "default",
+  actions,
 }: {
   title: string;
   subtitle: string;
   children: ReactNode;
   onClose: () => void;
+  /** "wide" fits a two-column editor: main fields left, settings cards right. */
+  size?: "default" | "wide";
+  /** Buttons shown in the header beside the close button (e.g. Discard / Save). */
+  actions?: ReactNode;
 }) {
   return (
     <div
@@ -291,27 +340,51 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="admin-modal-title"
-        className="adm-pop adm-shadow-lg flex max-h-[92svh] w-full flex-col overflow-hidden rounded-t-xl border border-adm-line bg-adm-card sm:max-h-[90vh] sm:max-w-[600px] sm:rounded-xl"
+        className={`adm-pop adm-shadow-lg flex max-h-[92svh] w-full flex-col overflow-hidden rounded-t-xl border border-adm-line sm:max-h-[90vh] sm:rounded-xl ${
+          size === "wide" ? "bg-adm-inset sm:max-w-[1080px]" : "bg-adm-card sm:max-w-[600px]"
+        }`}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-adm-line py-4 pl-6 pr-4">
+        <div className="flex shrink-0 items-center justify-between gap-4 border-b border-adm-line bg-adm-card py-4 pl-6 pr-4">
           <div className="min-w-0">
             <h2 id="admin-modal-title" className="break-words text-[17px] leading-tight">
               {title}
             </h2>
             <p className="mt-1 break-words text-[13px] text-adm-ink-2">{subtitle}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-adm-ink-2 transition-colors hover:bg-adm-sub hover:text-adm-ink"
-            aria-label="Close"
-          >
-            <X className="h-4 w-4" strokeWidth={1.75} />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {actions ? <div className="hidden items-center gap-2 sm:flex">{actions}</div> : null}
+            <button
+              type="button"
+              onClick={onClose}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-adm-ink-2 transition-colors hover:bg-adm-sub hover:text-adm-ink"
+              aria-label="Close"
+            >
+              <X className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          </div>
         </div>
         <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
       </div>
     </div>
+  );
+}
+
+/** A titled card inside a wide editor, like "Pricing" or "Organization". */
+export function EditorCard({
+  title,
+  detail,
+  children,
+}: {
+  title: string;
+  detail?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="adm-shadow-sm min-w-0 rounded-xl border border-adm-line bg-adm-card p-5">
+      <h3 className="text-[14.5px] font-semibold leading-tight tracking-[-0.01em]">{title}</h3>
+      {detail ? <p className="mt-1 text-[12.5px] text-adm-ink-2">{detail}</p> : null}
+      <div className="mt-4 grid gap-4">{children}</div>
+    </section>
   );
 }
 

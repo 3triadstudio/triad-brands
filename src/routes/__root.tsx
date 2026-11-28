@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportRuntimeError } from "../lib/runtime-error-reporting";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { ShopBar } from "@/components/ShopBar";
 import { WhatsAppFloating } from "@/components/WhatsAppFloating";
 import { CookieBanner } from "@/components/CookieBanner";
 import { Toaster } from "@/components/ui/sonner";
@@ -181,6 +182,7 @@ function PublicShell() {
   return (
     <div className="cms-theme-live flex min-h-screen flex-col bg-background text-foreground antialiased">
       <SiteHeader />
+      <ShopBar />
       <main className="flex-1">
         <Outlet />
       </main>

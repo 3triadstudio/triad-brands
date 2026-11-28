@@ -104,7 +104,7 @@ function AdminShell() {
   return (
     <div className="admin-shell" data-theme={theme}>
       <div
-        className="grid min-h-dvh grid-cols-1 transition-[grid-template-columns] duration-200 ease-[cubic-bezier(.2,.8,.2,1)] md:grid-cols-[var(--side)_minmax(0,1fr)]"
+        className="grid min-h-dvh grid-cols-1 transition-[grid-template-columns] duration-200 ease-[cubic-bezier(.2,.8,.2,1)] md:grid-cols-[var(--side)_minmax(0,1fr)] md:bg-[var(--adm-frame)]"
         style={{ "--side": collapsed ? "56px" : "256px" } as CSSProperties}
       >
         <AdminSidebar
@@ -117,7 +117,7 @@ function AdminShell() {
         />
         <main
           id="main-content"
-          className="min-w-0 bg-adm-inset px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 md:my-2 md:mr-2 md:rounded-xl md:border md:border-adm-line md:px-[clamp(16px,4vw,40px)] md:pb-16 md:pt-4 md:[box-shadow:var(--adm-shadow-sm)]"
+          className="min-w-0 bg-adm-inset px-4 pb-[calc(96px+env(safe-area-inset-bottom))] pt-3 md:my-2.5 md:mr-2.5 md:rounded-2xl md:px-[clamp(16px,4vw,40px)] md:pb-16 md:pt-4"
         >
           <header className="mb-5 flex items-center justify-between gap-2 md:mb-6 md:justify-end">
             <div className="min-w-0 md:hidden">

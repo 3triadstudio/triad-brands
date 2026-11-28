@@ -1,8 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowLeft, ArrowUpRight } from "lucide-react";
+import { useMemo } from "react";
 import { legacyBlocks, useProducts, usePublishedPage } from "@/lib/storefront";
-import { categoryRouteConfig, effectivePrice, getCategoryConfig } from "@/lib/catalog-data";
-import { ProductPrice } from "@/components/shop/ShopCatalog";
+import { categoryRouteConfig, getCategoryConfig } from "@/lib/catalog-data";
+import { ShopCatalog } from "@/components/shop/ShopCatalog";
+import { AccentStop } from "@/components/AccentStop";
 import { breadcrumbLd, pageSeo } from "@/lib/seo";
 
 export const Route = createFileRoute("/category/$slug")({
@@ -47,118 +48,75 @@ function CategoryDetail() {
   const productsBlock = legacyBlocks(pageDocument).find(
     (block) => block.id === "category_products",
   );
-
   const category = getCategoryConfig(slug);
-  const acceptedCategories = new Set(category.aliases.map((alias) => alias.trim().toLowerCase()));
-  const filtered =
-    products?.filter((p) => {
-      const productCategory = p.category.trim().toLowerCase();
-      return (
-        acceptedCategories.has(productCategory) ||
-        productCategory.replace(/[^a-z0-9]+/g, "-") === slug.trim().toLowerCase()
-      );
-    }) || [];
-  const categoryName = category.name;
-  const description = category.description;
+  // A product belongs here when its category is one of this page's aliases, or
+  // when its category slugifies to this page's slug.
+  const categoryFilter = useMemo(() => {
+    const accepted = new Set(category.aliases.map((alias) => alias.trim().toLowerCase()));
+    for (const product of products ?? []) {
+      const name = product.category.trim().toLowerCase();
+      if (name.replace(/[^a-z0-9]+/g, "-") === slug.trim().toLowerCase()) accepted.add(name);
+    }
+    return accepted;
+  }, [category.aliases, products, slug]);
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b border-border px-6 py-4 md:px-12">
-        <Link
-          to="/shop"
-          className="label-mono inline-flex items-center gap-2 text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to shop
-        </Link>
-      </div>
-
-      {/* Hero */}
-      <div
-        className="mx-auto max-w-[1400px] px-6 pb-10 pt-16 md:px-12 md:pb-12 md:pt-24"
+    <div className="bg-background">
+      <section
+        className="mx-auto max-w-[1400px] px-6 pb-10 pt-10 text-center md:px-12 md:pb-14 md:pt-14"
         data-cms-block="category_intro"
       >
-        <p className="label-mono text-accent" data-cms-field="eyebrow">
-          {intro?.content["eyebrow"] || "Product category"}
-        </p>
+        <nav aria-label="Breadcrumb" className="flex justify-center">
+          <ol className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+            <li>
+              <Link to="/" className="hover:text-foreground">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li>
+              <Link to="/shop" className="hover:text-foreground">
+                Shop
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li className="text-foreground" aria-current="page">
+              {category.name}
+            </li>
+          </ol>
+        </nav>
         {/* The CMS heading is shared by every category ("Browse the
             collection."), so the H1 is always the category's own name. */}
-        <h1 className="display mt-4 break-words text-4xl md:text-5xl">{categoryName}</h1>
+        <h1 className="display mx-auto mt-6 max-w-4xl break-words text-[clamp(2.3rem,5.6vw,4.5rem)]">
+          <AccentStop text={category.name} />
+        </h1>
         <p
-          className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground"
+          className="mx-auto mt-5 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground"
           data-cms-field="body"
         >
-          {intro?.content["body"] || description}
+          {intro?.content["body"] || category.description}
         </p>
-      </div>
-
-      {/* Products */}
-      <div className="mx-auto max-w-[1400px] px-6 md:px-12" data-cms-block="category_products">
-        {productsBlock?.visible === false ? null : filtered.length > 0 ? (
-          <div className="grid grid-cols-1 gap-6 pb-20 md:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((p) => (
-              <Link
-                key={p.id}
-                to="/product/$id"
-                params={{ id: p.id }}
-                className="group flex min-w-0 flex-col overflow-hidden rounded-[var(--radius)] border border-border bg-card transition-all duration-500 hover:shadow-[0_24px_60px_-30px_oklch(0.209_0.079_271.5/40%)]"
-              >
-                <div className="relative overflow-hidden bg-muted">
-                  {p.badges?.[0] || effectivePrice(p) < p.price_from ? (
-                    <span className="label-mono absolute left-4 top-4 z-10 max-w-[calc(100%-2rem)] truncate rounded-full bg-accent px-3 py-1.5 text-xs text-accent-foreground">
-                      {p.badges?.[0] || "Sale"}
-                    </span>
-                  ) : null}
-                  {p.images?.[0] || p.image_url ? (
-                    <img
-                      src={p.images?.[0] || p.image_url || undefined}
-                      alt={p.title}
-                      width={1024}
-                      height={768}
-                      className="aspect-[4/3] h-auto w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex aspect-[4/3] items-center justify-center text-sm text-muted-foreground">
-                      Image coming soon
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-1 flex-col p-6">
-                  <h3 className="break-words text-lg font-medium tracking-tight group-hover:text-accent">
-                    {p.title}
-                  </h3>
-                  <p className="mt-2 break-words text-sm text-muted-foreground">{p.subtitle}</p>
-                  <div className="mt-auto flex flex-wrap items-end justify-between gap-3 pt-6">
-                    <div className="min-w-0">
-                      <span className="label-mono text-muted-foreground">From</span>
-                      <ProductPrice product={p} className="text-lg font-medium" />
-                    </div>
-                    <span className="label-mono inline-flex items-center gap-2 text-muted-foreground transition-colors group-hover:text-accent">
-                      Configure
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <p className="text-muted-foreground">
-              Nothing is listed in this category yet — tell us what you need and we will quote it.
-            </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-2">
+          {Object.entries(categoryRouteConfig).map(([otherSlug, other]) => (
             <Link
-              to="/shop"
-              className="label-mono mt-4 inline-flex items-center gap-2 text-accent hover:underline"
+              key={otherSlug}
+              to="/category/$slug"
+              params={{ slug: otherSlug }}
+              className={
+                otherSlug === slug
+                  ? "pill border-foreground bg-foreground text-background"
+                  : "pill text-muted-foreground hover:border-foreground hover:text-foreground"
+              }
             >
-              <ArrowUpRight className="h-4 w-4" />
-              Browse the full catalog
+              {other.name}
             </Link>
-          </div>
-        )}
-      </div>
+          ))}
+        </div>
+      </section>
+
+      {productsBlock?.visible === false ? null : (
+        <ShopCatalog blockId="category_products" categoryFilter={categoryFilter} />
+      )}
     </div>
   );
 }

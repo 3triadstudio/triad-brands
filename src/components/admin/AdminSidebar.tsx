@@ -8,9 +8,9 @@ import {
 } from "@/components/admin/navigation";
 
 const itemClass =
-  "group flex h-8 focus-visible:outline-offset-[-2px] items-center gap-2 rounded-lg px-2 text-[13.5px] font-medium text-adm-ink-2 transition-colors hover:bg-adm-accent-soft hover:text-adm-ink";
+  "group flex h-9 focus-visible:outline-offset-[-2px] items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] font-medium text-adm-ink-2 transition-colors hover:bg-adm-accent-soft hover:text-adm-ink";
 const activeItemClass =
-  "group flex h-8 focus-visible:outline-offset-[-2px] items-center gap-2 rounded-lg bg-adm-accent-soft px-2 text-[13.5px] font-semibold text-adm-ink [&>svg]:text-adm-brand";
+  "group flex h-9 focus-visible:outline-offset-[-2px] items-center gap-2.5 rounded-lg bg-adm-accent-soft px-2.5 text-[13.5px] font-semibold text-adm-ink shadow-[inset_2px_0_0_var(--adm-brand)] [&>svg]:text-adm-brand";
 
 export function AdminSidebar({
   collapsed,
@@ -46,7 +46,7 @@ export function AdminSidebar({
       </a>
 
       <aside
-        className="sticky top-0 hidden h-dvh flex-col gap-2 overflow-hidden bg-adm-page p-2 md:flex"
+        className="adm-side sticky top-0 hidden h-dvh flex-col gap-2 overflow-hidden bg-adm-page p-2.5 md:flex"
         aria-label="Admin"
       >
         <div
@@ -69,7 +69,7 @@ export function AdminSidebar({
           onClick={onPaletteOpen}
           title="Search (⌘K)"
           aria-label="Search the dashboard"
-          className={`adm-shadow-sm flex h-8 items-center gap-2 rounded-lg border border-adm-line bg-adm-inset text-[13px] text-adm-ink-3 transition-colors hover:border-adm-line-2 hover:text-adm-ink-2 ${collapsed ? "justify-center px-0" : "px-2"}`}
+          className={`flex h-9 items-center gap-2 rounded-lg border border-adm-line bg-adm-inset text-[13px] text-adm-ink-3 transition-colors hover:border-adm-line-2 hover:text-adm-ink-2 ${collapsed ? "justify-center px-0" : "px-2"}`}
         >
           <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           {collapsed ? null : (
@@ -105,7 +105,7 @@ export function AdminSidebar({
             role="dialog"
             aria-modal="true"
             aria-label="Admin navigation"
-            className="adm-sheet adm-shadow-lg flex h-full w-[min(288px,86vw)] flex-col gap-2 overflow-y-auto overscroll-contain bg-adm-page p-2"
+            className="adm-side adm-sheet adm-shadow-lg flex h-full w-[min(288px,86vw)] flex-col gap-2 overflow-y-auto overscroll-contain bg-adm-page p-2.5"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="flex items-center justify-between py-1.5 pl-1">

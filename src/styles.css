@@ -249,18 +249,62 @@
   }
 }
 
+/* Headings: calm medium weight with tight tracking, rather than an 800-weight
+   poster face. Large sizes still read as the brand display type. */
 @utility display {
   font-family: var(--font-display);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 0.95;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
 }
 
 @utility label-mono {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.22em;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+/* Storefront surfaces: a soft stone panel and a white card that sits on it. */
+@utility stone-panel {
+  background: var(--secondary);
+  border-radius: calc(var(--radius) + 0.25rem);
+}
+
+@utility pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  border-radius: 999px;
+  padding-inline: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+@utility icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 @utility rule-thin {
@@ -286,8 +330,8 @@
 
 @utility chip {
   font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.16em;
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   white-space: nowrap;
   border-radius: 999px;
@@ -409,6 +453,47 @@
   --adm-shadow-lg: 0 16px 48px #000000cc, 0 4px 12px #00000080;
   --adm-scrim: #000000a6;
   color-scheme: dark;
+}
+
+/* The sidebar and the frame around the workspace are always dark (navy in the
+   light theme, near-black in the dark one), so the content sheet reads as a
+   white page set into the brand colour. Tokens inside .adm-side are re-pointed
+   at the dark palette, so every sidebar class keeps working unchanged. */
+.admin-shell {
+  --adm-frame: #101532;
+}
+
+.admin-shell[data-theme="dark"] {
+  --adm-frame: #05070f;
+}
+
+.admin-shell .adm-frame {
+  background: var(--adm-frame);
+}
+
+.admin-shell .adm-side {
+  --adm-page: var(--adm-frame);
+  --adm-inset: #ffffff0f;
+  --adm-card: #1a2046;
+  --adm-sub: #ffffff14;
+  --adm-ink: #ffffff;
+  --adm-ink-2: #c4c6d6;
+  --adm-ink-3: #8b8fab;
+  --adm-line: #ffffff1f;
+  --adm-line-2: #ffffff3d;
+  --adm-accent-soft: #ffffff17;
+  --adm-brand-soft: #ed1e2c33;
+  --adm-brand-ink: #ff8a92;
+  color: var(--adm-ink);
+  color-scheme: dark;
+}
+
+.admin-shell .adm-side .adm-logo-light {
+  display: none;
+}
+
+.admin-shell .adm-side .adm-logo-dark {
+  display: block;
 }
 
 .admin-shell :is(h1, h2, h3) {

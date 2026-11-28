@@ -7,6 +7,8 @@ import { LazyBuilderCanvas } from "@/components/builder/LazyBuilderCanvas";
 import { isBuilderDocument, type BuilderDocument } from "@/lib/builder/types";
 import { useProjects, useServices } from "@/lib/storefront";
 import { ShopCatalog } from "@/components/shop/ShopCatalog";
+import { AccentStop } from "@/components/AccentStop";
+import { optimizeImageUrl } from "@/lib/utils";
 import type { PageBlock, PageDocument } from "@/lib/page-editor";
 import { CategoryGrid } from "@/components/landing/CategoryGrid";
 import { FeaturedSolutions } from "@/components/landing/FeaturedSolutions";
@@ -75,22 +77,35 @@ function RichText({ block, isLead = true }: { block: PageBlock; isLead?: boolean
   // Only the page's first rich-text block is the <h1>. Every later section is a
   // subheading, so a policy page no longer ships nine competing <h1>s.
   const Heading = isLead ? "h1" : "h2";
+  // The page's lead block is a centred intro; later rich-text blocks read as
+  // left-aligned body sections.
   return (
     <section
-      className="mx-auto max-w-[1400px] px-6 pb-16 pt-16 md:px-12 md:pb-20 md:pt-24"
+      className={
+        isLead
+          ? "mx-auto max-w-[1400px] px-6 pb-14 pt-14 text-center md:px-12 md:pb-20 md:pt-20"
+          : "mx-auto max-w-[1400px] px-6 pb-14 pt-6 md:px-12 md:pb-20"
+      }
       data-cms-block={block.id}
       style={baseDesign(block.design)}
     >
       {eyebrow ? (
-        <p className="label-mono text-accent" data-cms-field="eyebrow">
+        <p
+          className={
+            isLead
+              ? "inline-flex rounded-full border border-border bg-card px-4 py-1.5 text-sm font-medium text-muted-foreground"
+              : "text-sm font-medium text-accent"
+          }
+          data-cms-field="eyebrow"
+        >
           {eyebrow}
         </p>
       ) : null}
       <Heading
         className={
           isLead
-            ? "display mt-6 max-w-5xl text-[clamp(2.4rem,7vw,6rem)]"
-            : "display mt-6 max-w-5xl text-[clamp(1.6rem,4vw,2.75rem)]"
+            ? "display mx-auto mt-6 max-w-4xl text-balance text-[clamp(2.3rem,5.6vw,4.5rem)]"
+            : "display mt-4 max-w-4xl text-[clamp(1.6rem,3.4vw,2.5rem)]"
         }
         data-cms-field="heading"
       >
@@ -98,7 +113,11 @@ function RichText({ block, isLead = true }: { block: PageBlock; isLead?: boolean
       </Heading>
       {body ? (
         <p
-          className="mt-8 max-w-2xl text-lg leading-relaxed text-muted-foreground"
+          className={
+            isLead
+              ? "mx-auto mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground"
+              : "mt-5 max-w-3xl text-lg leading-relaxed text-muted-foreground"
+          }
           data-cms-field="body"
         >
           {body}
@@ -145,17 +164,34 @@ function Services({ block }: { block: PageBlock }) {
               key={service.id}
               to={href as "/category/$slug"}
               params={{ slug: href.split("/").pop() ?? "promo" }}
-              className={`soft-card p-8 md:p-10 ${index % 5 === 1 ? "bg-primary text-primary-foreground" : ""}`}
+              className="stone-panel group flex flex-col p-7 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent md:p-9"
             >
-              <h2 className="display text-2xl md:text-3xl">{service.name}</h2>
-              <p className="mt-4 leading-relaxed text-muted-foreground">{service.detail}</p>
-              <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm text-muted-foreground sm:grid-cols-2">
-                {service.deliverables.map((item) => (
-                  <li key={item} className="min-w-0 break-words">
-                    {item}
-                  </li>
-                ))}
-              </ul>
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <span className="text-sm font-medium text-muted-foreground">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <h2 className="display mt-2 text-2xl md:text-3xl">{service.name}</h2>
+                </div>
+                <span className="icon-btn group-hover:border-accent group-hover:bg-accent group-hover:text-accent-foreground">
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </span>
+              </div>
+              <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">
+                {service.detail}
+              </p>
+              {service.deliverables.length ? (
+                <ul className="mt-6 flex flex-wrap gap-2">
+                  {service.deliverables.map((item) => (
+                    <li
+                      key={item}
+                      className="max-w-full break-words rounded-full bg-card px-3 py-1.5 text-sm"
+                    >
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </Link>
           );
         })}
@@ -173,9 +209,8 @@ function Projects({ block }: { block: PageBlock }) {
       style={block.design}
     >
       {block.content["heading"] ? (
-        <h2 className="display mb-10 text-[clamp(2rem,5vw,4rem)]">
-          {block.content["heading"]}
-          <span className="text-accent">.</span>
+        <h2 className="display mb-10 text-center text-[clamp(1.9rem,4vw,3rem)]">
+          <AccentStop text={block.content["heading"]} />
         </h2>
       ) : null}
       {isError ? (
@@ -183,24 +218,38 @@ function Projects({ block }: { block: PageBlock }) {
           Projects could not be loaded. Please try again.
         </p>
       ) : null}
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {(data ?? []).map((project) => (
-          <Link key={project.id} to="/work/$slug" params={{ slug: project.slug }} className="group">
+          <Link
+            key={project.id}
+            to="/work/$slug"
+            params={{ slug: project.slug }}
+            className="group rounded-[calc(var(--radius)+0.25rem)] border border-border bg-card p-2 transition-colors hover:border-foreground/20"
+          >
             <div className="overflow-hidden rounded-[var(--radius)] bg-muted">
               {project.image_url ? (
                 <img
-                  src={project.image_url}
+                  src={optimizeImageUrl(project.image_url, 960, 65)}
                   alt={project.title}
-                  className="h-72 w-full object-cover"
+                  loading="lazy"
+                  className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                 />
               ) : (
-                <div className="h-72" />
+                <div className="aspect-[16/10]" />
               )}
             </div>
-            <h3 className="mt-5 text-xl font-medium">{project.title}</h3>
-            <p className="label-mono mt-2 text-muted-foreground">
-              {project.meta || project.category}
-            </p>
+            <div className="flex items-center justify-between gap-4 px-3 pb-3 pt-4">
+              <div className="min-w-0">
+                <h3 className="text-lg font-semibold tracking-tight">{project.title}</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {project.meta || project.category}
+                </p>
+              </div>
+              <ArrowUpRight
+                className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-accent"
+                aria-hidden="true"
+              />
+            </div>
           </Link>
         ))}
       </div>
@@ -234,7 +283,7 @@ function Founders({ block }: { block: PageBlock }) {
       </p>
       <div className="mt-12 grid gap-3 md:grid-cols-3">
         {founders.map((founder, index) => (
-          <article key={founder.name} className="soft-card p-8 md:p-10">
+          <article key={founder.name} className="stone-panel p-8 md:p-10">
             <span className="label-mono text-accent">0{index + 1}</span>
             <h3 className="display mt-4 text-2xl md:text-3xl">{founder.name}</h3>
             <p className="label-mono mt-3 text-muted-foreground">{founder.role}</p>
@@ -248,15 +297,25 @@ function Founders({ block }: { block: PageBlock }) {
 
 function ContactCta({ block }: { block: PageBlock }) {
   return (
-    <section className="px-3 pb-24 md:px-6 md:pb-32" data-cms-block={block.id} style={block.design}>
-      <div className="mx-auto max-w-[1400px] rounded-[var(--radius)] bg-primary px-6 py-20 text-primary-foreground md:px-14 md:py-28">
-        <h2 className="display max-w-3xl text-[clamp(2rem,5vw,4rem)]" data-cms-field="heading">
-          {block.content["heading"] ?? "Let’s make it work together."}
-          <span className="text-accent">.</span>
+    <section className="px-3 pb-20 md:px-6 md:pb-28" data-cms-block={block.id} style={block.design}>
+      <div className="stone-panel mx-auto flex max-w-[1400px] flex-col items-center px-6 py-14 text-center md:px-14 md:py-20">
+        <h2
+          className="display max-w-3xl text-balance text-[clamp(1.9rem,4vw,3rem)]"
+          data-cms-field="heading"
+        >
+          <AccentStop text={block.content["heading"] ?? "Let’s make it work together."} />
         </h2>
-        <StartProjectDialog className="mt-10 inline-flex items-center gap-2 rounded-full bg-accent px-7 py-4 text-sm font-medium text-accent-foreground">
+        <p className="mt-4 max-w-xl leading-relaxed text-muted-foreground">
+          Tell us what you need in two quick steps and we will pick it up with you on WhatsApp.
+        </p>
+        <StartProjectDialog className="group mt-8 inline-flex items-center gap-1.5 focus-visible:outline-none">
           <>
-            Start a project <ArrowUpRight className="h-4 w-4" />
+            <span className="pill min-h-12 border-foreground bg-foreground px-6 font-semibold text-background group-hover:border-accent group-hover:bg-accent">
+              Start a project
+            </span>
+            <span className="icon-btn h-12 w-12 border-foreground bg-foreground text-background group-hover:border-accent group-hover:bg-accent">
+              <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </span>
           </>
         </StartProjectDialog>
       </div>

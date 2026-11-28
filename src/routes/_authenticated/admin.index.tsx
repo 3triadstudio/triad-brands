@@ -257,6 +257,7 @@ function OverviewDashboard() {
           detail={comparison}
           icon={MousePointer2}
           delta={velocityDelta("clicks")}
+          trend={velocity.map((d) => d.clicks)}
         />
         <MetricCard
           index={1}
@@ -266,6 +267,7 @@ function OverviewDashboard() {
           icon={MessageCircle}
           tone="green"
           delta={velocityDelta("leads")}
+          trend={velocity.map((d) => d.leads)}
         />
         <MetricCard
           index={2}
